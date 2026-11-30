@@ -1,3 +1,16 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # Reliability metrics, stratified sampling, and evaluation utilities
@@ -18,7 +31,8 @@
 #'
 #' @examples
 #' classify_reliability_magnitude(0.74, lang = "en")
-#' @export
+#' @keywords internal
+#' @noRd
 classify_reliability_magnitude <- function(kappa, lang = "en") {
   if (is.null(kappa) || is.na(kappa)) {
     return(list(label = tr("common.no_data", lang), css_class = "text-muted bg-light"))
@@ -51,7 +65,8 @@ classify_reliability_magnitude <- function(kappa, lang = "en") {
 #' @return A named list suitable for `shiny::selectInput(..., choices = ...)`.
 #' @examples
 #' get_reliability_metric_choices(lang = "en")
-#' @export
+#' @keywords internal
+#' @noRd
 get_reliability_metric_choices <- function(lang = "en", include_all_core = TRUE) {
   groups <- list()
   if (isTRUE(include_all_core)) {
@@ -111,7 +126,8 @@ get_reliability_metric_choices <- function(lang = "en", include_all_core = TRUE)
 #'   and `color`.
 #' @examples
 #' get_reliability_metric_meta("alpha_ordinal", lang = "en")
-#' @export
+#' @keywords internal
+#' @noRd
 get_reliability_metric_meta <- function(metric_key, lang = "en") {
   key <- as.character(metric_key)
   if (key == "all_core") {
@@ -169,7 +185,8 @@ get_reliability_metric_meta <- function(metric_key, lang = "en") {
 #'   license identifiers.
 #' @examples
 #' get_source_license_choices(lang = "en")
-#' @export
+#' @keywords internal
+#' @noRd
 get_source_license_choices <- function(lang = "en") {
   vals <- c(
     "CC-BY 4.0",
@@ -210,7 +227,8 @@ get_source_license_choices <- function(lang = "en") {
 #'
 #' @examples
 #' format_metric_display(0.8421, is_percentage = FALSE, digits = 3)
-#' @export
+#' @keywords internal
+#' @noRd
 format_metric_display <- function(val, is_percentage = FALSE, digits = 3) {
   if (is.null(val) || is.na(val) || val == "" || val == "NA") return("\u2014")
   num <- suppressWarnings(as.numeric(val))
@@ -245,7 +263,8 @@ format_metric_display <- function(val, is_percentage = FALSE, digits = 3) {
 #' pool_df <- generate_stratified_training_pool(con, scale_identifier = 1L,
 #'   target_count = 8L, max_scale_value = 3L)
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 generate_stratified_training_pool <- function(con, scale_identifier, target_count, max_scale_value) {
   if (is.null(con) || is.null(scale_identifier)) return(data.frame())
 

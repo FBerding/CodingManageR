@@ -1,8 +1,21 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # ==============================================================================
 # Unit & Integration Tests: Database Connection Pool & Schema Lifecycle
-# Covers: R/db_connection.R and R/utils_table_definitions.R
+# Covers: R/db_connection.R, R/utils_table_definitions.R, and R/utils_seed_data.R
 # ==============================================================================
 
 test_that("connection type predicates accurately classify NULL, direct SQLite, Pool, and simulated MySQL objects", {
@@ -233,7 +246,10 @@ test_that("create_all_tables creates all 9 canonical tables idempotently and rej
   expected_tables <- c(
     "user_tokens", "sources", "texts", "user_ratings", "coding_training",
     "scale_definitions", "user_source_permissions", "user_coding_source_permissions",
-    "user_scale_permissions"
+    "user_scale_permissions",
+    "reliability_sessions", "reliability_session_items",
+    "reliability_session_ratings", "reliability_session_metrics",
+    "reliability_session_pairwise"
   )
   expect_true(all(expected_tables %in% DBI::dbListTables(con)))
 
@@ -523,10 +539,10 @@ test_that("create_all_tables skips already-existing tables and creates only miss
   con <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
   withr::defer(DBI::dbDisconnect(con))
 
-  # Fresh DB: creates all 9 tables
+  # Fresh DB: creates all 14 tables
   expect_message(
     ok_init <- create_all_tables(con, verbose = TRUE),
-    regexp = "Tables initialized successfully \\(9 created\\)"
+    regexp = "Tables initialized successfully \\(14 created\\)"
   )
   expect_true(ok_init)
 

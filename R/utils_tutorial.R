@@ -1,3 +1,16 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # ==============================================================================
@@ -12,9 +25,10 @@
 #'
 #' Constructs the JSON-serializable payload sent via Shiny custom message
 #' (`cm_start_tutorial`) to launch or live-update the in-app Getting Started
-#' spotlight tutorial. Administrators receive the complete 3-part, 12-step
-#' workflow track (Initial Setup, Coding Process, Further Admin Options);
-#' standard coders receive a focused 4-step track covering Part 2.
+#' spotlight tutorial. Administrators receive the complete 4-part, 15-step
+#' workflow track (License & Initial Setup, Category Development, Coding
+#' Process, Further Admin Options); standard coders receive a focused 2-part,
+#' 6-step track covering License & Development and the Coding Process.
 #'
 #' @param role Character scalar specifying user role (`"admin"` or `"user"`).
 #' @param lang Character scalar language code (`"en"` or `"de"`).
@@ -46,15 +60,23 @@ build_tutorial_payload <- function(role = "user", lang = "en", preserve_step = F
   p1_title <- tr("tutorial.part_1_title", eff_lang)
   p2_title <- tr("tutorial.part_2_title", eff_lang)
   p3_title <- tr("tutorial.part_3_title", eff_lang)
+  p4_title <- tr("tutorial.part_4_title", eff_lang)
 
   if (is_admin) {
     parts <- list(
       list(part = 1L, label = tr("tutorial.part_1_short", eff_lang), start_index = 0L),
-      list(part = 2L, label = tr("tutorial.part_2_short", eff_lang), start_index = 4L),
-      list(part = 3L, label = tr("tutorial.part_3_short", eff_lang), start_index = 8L)
+      list(part = 2L, label = tr("tutorial.part_2_short", eff_lang), start_index = 5L),
+      list(part = 3L, label = tr("tutorial.part_3_short", eff_lang), start_index = 7L),
+      list(part = 4L, label = tr("tutorial.part_4_short", eff_lang), start_index = 11L)
     )
     steps <- list(
-      # Part 1: Initial Setup
+      # Part 1: License & Initial Setup (Steps 1-5)
+      mk_step(
+        "admin_license", 1L, p1_title,
+        "tab_license", NULL, NULL,
+        "#mod_license-btn_continue_dashboard_top, #mod_license-license_card",
+        "admin_step_license"
+      ),
       mk_step(
         "admin_setup_security", 1L, p1_title,
         "tab_admin", "mod_admin-admin_subtabs", "tab_users",
@@ -79,52 +101,65 @@ build_tutorial_payload <- function(role = "user", lang = "en", preserve_step = F
         "#mod_admin-texts_management_table_container, #mod_admin-texts_search_query",
         "admin_step_4"
       ),
-      # Part 2: The Coding Process
+      # Part 2: Category Development & Reliability Sessions (Steps 5-6)
       mk_step(
-        "admin_coding_users", 2L, p2_title,
+        "admin_dev_sessions", 2L, p2_title,
+        "tab_reliability_sessions", NULL, NULL,
+        "#mod_reliability_sessions-btn_open_create_modal, #mod_reliability_sessions-reliability_sessions_workspace",
+        "admin_step_dev_1"
+      ),
+      mk_step(
+        "admin_dev_gold_promotion", 2L, p2_title,
+        "tab_reliability_sessions", NULL, NULL,
+        "#mod_reliability_sessions-reliability_sessions_workspace",
+        "admin_step_dev_2"
+      ),
+      # Part 3: The Coding Process (Steps 7-10)
+      mk_step(
+        "admin_coding_users", 3L, p3_title,
         "tab_admin", "mod_admin-admin_subtabs", "tab_users",
         "#mod_admin-btn_open_add_user, #mod_admin-users_table_container",
         "admin_step_5"
       ),
       mk_step(
-        "admin_coding_training", 2L, p2_title,
+        "admin_coding_training", 3L, p3_title,
         "tab_training", NULL, NULL,
         "#mod_training-schulungs_bereich",
         "admin_step_6"
       ),
       mk_step(
-        "admin_coding_dashboard", 2L, p2_title,
+        "admin_coding_dashboard", 3L, p3_title,
         "tab_dashboard", "mod_dashboard-dashboard_tabs", "tab_progress",
         "#mod_dashboard-dashboard_tabs",
         "admin_step_7"
       ),
       mk_step(
-        "admin_coding_live", 2L, p2_title,
+        "admin_coding_live", 3L, p3_title,
         "tab_codings", NULL, NULL,
         "#mod_codings-kodier_bereich",
         "admin_step_8"
       ),
-      # Part 3: Further Admin Options
+      # Part 4: Further Admin Options (Steps 11-14)
       mk_step(
-        "admin_extra_reliability", 3L, p3_title,
+        "admin_extra_reliability", 4L, p4_title,
         "tab_admin", "mod_admin-admin_subtabs", "tab_reliability",
         "#mod_admin-btn_refresh_reliability, #mod_admin-admin_reliability_comparison_plot",
         "admin_step_9"
       ),
       mk_step(
-        "admin_extra_edit_codings", 3L, p3_title,
+        "admin_extra_edit_codings", 4L, p4_title,
         "tab_admin", "mod_admin-admin_subtabs", "tab_coding_search",
         "#mod_admin-coding_search_header_ui, #mod_admin-coding_search_table_container",
         "admin_step_10"
       ),
       mk_step(
-        "admin_extra_data", 3L, p3_title,
+        "admin_extra_data", 4L, p4_title,
         "tab_admin", "mod_admin-admin_subtabs", "tab_data",
         "#mod_admin-download_master_dataset_btn, #mod_admin-download_template_scales",
         "admin_step_11"
       ),
       mk_step(
-        "admin_extra_diagnostics", 3L, p3_title,
+        "admin_extra_diagnostics", 4L, p4_title,
         "tab_admin", "mod_admin-admin_subtabs", "tab_diagnose",
         "#mod_admin-db_diag_summary_cards, #mod_admin-btn_refresh_diagnostics",
         "admin_step_12"
@@ -132,29 +167,42 @@ build_tutorial_payload <- function(role = "user", lang = "en", preserve_step = F
     )
   } else {
     parts <- list(
-      list(part = 1L, label = tr("tutorial.part_2_short", eff_lang), start_index = 0L)
+      list(part = 1L, label = tr("tutorial.coder_part_1_short", eff_lang), start_index = 0L),
+      list(part = 2L, label = tr("tutorial.coder_part_2_short", eff_lang), start_index = 2L)
     )
     steps <- list(
       mk_step(
-        "coder_dashboard_progress", 1L, p2_title,
+        "coder_license", 1L, p2_title,
+        "tab_license", NULL, NULL,
+        "#mod_license-btn_continue_dashboard_top, #mod_license-license_card",
+        "coder_step_license"
+      ),
+      mk_step(
+        "coder_development", 1L, p2_title,
+        "tab_reliability_sessions", NULL, NULL,
+        "#mod_reliability_sessions-btn_open_create_modal, #mod_reliability_sessions-reliability_sessions_workspace",
+        "coder_step_dev_1"
+      ),
+      mk_step(
+        "coder_dashboard_progress", 2L, p3_title,
         "tab_dashboard", "mod_dashboard-dashboard_tabs", "tab_progress",
         "#mod_dashboard-stat_card_total_kodierung, #mod_dashboard-dashboard_tabs",
         "coder_step_1"
       ),
       mk_step(
-        "coder_dashboard_scales", 1L, p2_title,
+        "coder_dashboard_scales", 2L, p3_title,
         "tab_dashboard", "mod_dashboard-dashboard_tabs", "tab_scales_overview",
         "#mod_dashboard-dashboard_scale_search, #mod_dashboard-dashboard_scales_cards",
         "coder_step_2"
       ),
       mk_step(
-        "coder_training", 1L, p2_title,
+        "coder_training", 2L, p3_title,
         "tab_training", NULL, NULL,
         "#mod_training-schulungs_bereich",
         "coder_step_3"
       ),
       mk_step(
-        "coder_live", 1L, p2_title,
+        "coder_live", 2L, p3_title,
         "tab_codings", NULL, NULL,
         "#mod_codings-kodier_bereich",
         "coder_step_4"
@@ -226,7 +274,7 @@ coding_manager_tutorial_assets <- function() {
       .cm-tour-tooltip {
         position: fixed;
         z-index: 2050;
-        width: 388px;
+        width: 424px;
         max-width: calc(100vw - 24px);
         background-color: var(--cm-bg-surface, #FFFFFF);
         color: var(--cm-ink, #1F2937);
@@ -617,7 +665,7 @@ coding_manager_tutorial_assets <- function() {
             state.spotlightEl.style.display = 'none';
             state.backdropEl.classList.add('cm-tour-backdrop--centered');
             tt.setAttribute('data-placement', 'center');
-            var cw = tt.offsetWidth || 388;
+            var cw = tt.offsetWidth || 424;
             var ch = tt.offsetHeight || 240;
             tt.style.left = Math.max(margin, Math.round((vw - cw) / 2)) + 'px';
             tt.style.top = Math.max(margin, Math.round((vh - ch) / 2)) + 'px';
@@ -641,7 +689,7 @@ coding_manager_tutorial_assets <- function() {
           state.spotlightEl.style.width = Math.round(spWidth) + 'px';
           state.spotlightEl.style.height = Math.round(spHeight) + 'px';
 
-          var tw = tt.offsetWidth || 388;
+          var tw = tt.offsetWidth || 424;
           var th = tt.offsetHeight || 240;
           var gap = 14;
           var placement = 'bottom';

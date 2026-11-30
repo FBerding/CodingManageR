@@ -1,3 +1,16 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # ==============================================================================
@@ -30,7 +43,7 @@
 #         - Consolidated master data export with scale/source/user filters
 #         - Master data CSV upload with strict schema validation & overwrite guard
 #         - Raw table and template CSV downloads
-#  Tab 8: Database Diagnostics & Integrity Audit (all 9 tables)
+#  Tab 8: Database Diagnostics & Integrity Audit (all 14 tables)
 # ==============================================================================
 
 # Dependencies (shiny, DBI, ggplot2) are imported via NAMESPACE
@@ -60,7 +73,8 @@
 #'   ui <- adminUI("mod_admin", lang = "en")
 #' }
 #'
-#' @export
+#' @keywords internal
+#' @noRd
 adminUI <- function(id, lang = "en", selected_subtab = "tab_users") {
   ns <- NS(id)
   valid_subtabs <- c("tab_users", "tab_texts", "tab_sources", "tab_scales", "tab_reliability", "tab_coding_search", "tab_data", "tab_diagnose")
@@ -629,7 +643,8 @@ adminUI <- function(id, lang = "en", selected_subtab = "tab_users") {
 #' )
 #' }
 #'
-#' @export
+#' @keywords internal
+#' @noRd
 adminServer <- function(id, db_con, current_user = NULL, current_user_id = NULL, scales_trigger = NULL, current_lang = reactiveVal("de"), current_role = NULL) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns

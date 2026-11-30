@@ -1,3 +1,16 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # ==============================================================================
@@ -314,14 +327,14 @@ test_that("schulungServer handles rest-pool backfill, empty descriptions, scalar
   )
 })
 
-test_that("schulungServer preserves all coded texts in training while omitting non-permitted texts in non-admin CSV downloads", {
+test_that("schulungServer preserves all coded texts in training and exports full unredacted case texts in CSV downloads", {
   # Verifies that:
   # 1) Non-admin user1 (permitted only for sources 1 and 2, NOT source 3) still trains on
   #    coded texts from source 3 during interactive training sessions.
-  # 2) In download_session_csv, non-admin user1 receives full texts for permitted sources
-  #    (1, 2) and the localized omission notice for non-permitted source 3, while citations,
-  #    licenses, ratings, and gold-standard values remain intact.
-  # 3) Admin users receive unredacted full texts for all sources in download_session_csv.
+  # 2) In download_session_csv, non-admin user1 receives full unredacted case texts for all
+  #    trained cases (both source 1 and source 3), along with citations, licenses, ratings,
+  #    and gold-standard values.
+  # 3) Admin users likewise receive full unredacted texts for all sources in download_session_csv.
   testthat::skip_if_not_installed("aifeducation")
 
   db <- local_test_db(seeded = TRUE, empty = FALSE)
@@ -329,7 +342,7 @@ test_that("schulungServer preserves all coded texts in training while omitting n
 
   # Create dedicated scale #6 with exactly 2 coded cases:
   # - text 960 from source 1 (permitted for user1)
-  # - text 961 from source 3 (NOT permitted for user1)
+  # - text 961 from source 3 (NOT in user1's live-coding source permissions)
   DBI::dbExecute(
     con,
     "INSERT INTO scale_definitions (scale_id, short_label, name, max_value, def_desc, def_n_0, def_n_1)
@@ -347,7 +360,7 @@ test_that("schulungServer preserves all coded texts in training while omitting n
   user1_id <- get_user_info_db(con, "user1")$id
   admin_id <- get_user_info_db(con, "admin")$id
 
-  # 1 & 2: Non-admin user1 trains on both source 1 & source 3, but source 3 text is omitted in CSV
+  # 1 & 2: Non-admin user1 trains on both source 1 & source 3 and receives full texts in CSV
   shiny::testServer(
     schulungServer,
     args = list(
@@ -390,7 +403,7 @@ test_that("schulungServer preserves all coded texts in training while omitting n
       row_961 <- df_u1[as.integer(df_u1[[id_col]]) == 961L, , drop = FALSE]
 
       expect_equal(as.character(row_960[[txt_col]]), "Permitted source 1 training case.")
-      expect_equal(as.character(row_961[[txt_col]]), tr("training.csv_text_not_permitted", "en"))
+      expect_equal(as.character(row_961[[txt_col]]), "Restricted source 3 training case.")
       expect_true(nzchar(as.character(row_961[[lic_col]])))
     }
   )

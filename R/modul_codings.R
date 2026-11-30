@@ -1,3 +1,16 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # ==============================================================================
@@ -22,7 +35,8 @@
 #'   ui <- shiny::fluidPage(kodierungenUI("mod_codings"))
 #' }
 #'
-#' @export
+#' @keywords internal
+#' @noRd
 kodierungenUI <- function(id) {
   ns <- NS(id)
   uiOutput(ns("kodier_bereich"))
@@ -70,7 +84,8 @@ kodierungenUI <- function(id) {
 #' )
 #' }
 #'
-#' @export
+#' @keywords internal
+#' @noRd
 kodierungenServer <- function(id, db_con, user_id_reactive = NULL, username_reactive, kategorie_spalten, kategorien_liste, trigger_parent, scales_trigger = NULL, current_lang = reactiveVal("de")) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns

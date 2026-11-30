@@ -116,7 +116,7 @@ jobs:
           test_dir_abs <- normalizePath("tests/testthat", winslash = "/", mustWork = TRUE)
           escaped_stem <- gsub("([.|()\\^{}+$*?\\[\\]])", "\\\\\\1", stem)
           test_code <- sprintf(
-            'library(CodingManageR); testthat::test_dir(%s, filter = %s, stop_on_failure = TRUE)',
+            'testthat::test_dir(%s, filter = %s, package = "CodingManageR", load_package = "installed", stop_on_failure = TRUE)',
             deparse(test_dir_abs),
             deparse(paste0("^", escaped_stem, "$"))
           )
@@ -469,6 +469,11 @@ jobs:
           options(chromote.headless = "new")
           chromote::set_chrome_args(c("--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"))
           on.exit(try(chromote::default_chromote_object()$close(), silent = TRUE), add = TRUE)
-          library(CodingManageR)
-          testthat::test_dir("tests/testthat", filter = "shinytest2-e2e", stop_on_failure = TRUE)
+          testthat::test_dir(
+            "tests/testthat",
+            filter = "shinytest2-e2e",
+            package = "CodingManageR",
+            load_package = "installed",
+            stop_on_failure = TRUE
+          )
         shell: Rscript {0}

@@ -300,7 +300,7 @@ sudo chmod 600 /srv/shiny-server/codingmanager/.Renviron
 sudo systemctl restart shiny-server
 ```
 
-Öffnen Sie anschließend `http://<server-ip>:3838/codingmanager/` im Webbrowser. Beim ersten Aufruf erstellt CodingManageR automatisch alle 9 Tabellen in MariaDB sowie das Administratorkonto `admin` mit dem Token `geheim123`. Melden Sie sich an und ändern Sie dieses Passwort sofort.
+Öffnen Sie anschließend `http://<server-ip>:3838/codingmanager/` im Webbrowser. Beim ersten Aufruf erstellt CodingManageR automatisch alle 14 Tabellen in MariaDB sowie das Administratorkonto `admin` mit dem Token `geheim123`. Melden Sie sich an und ändern Sie dieses Passwort sofort.
 
 ### 4.7 CodingManageR auf dem Server aktualisieren (ohne Anpassung von `app.R`)
 

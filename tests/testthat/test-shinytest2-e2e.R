@@ -1,3 +1,16 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # ==============================================================================
@@ -118,10 +131,10 @@ test_that("E2E-1: Authentication guards, inactive lockout, bilingual switching, 
   expect_match(app$get_html("#page_content"), "btn_login")
 })
 
-test_that("E2E-2: Restricted coder permissions, Dashboard rendering, and Live Coding SQLite persistence", {
+test_that("E2E-2: License start view, restricted coder permissions, Dashboard rendering, and Live Coding SQLite persistence", {
   # Verifies standard coder ('user1') end-to-end journey in Chromium:
-  # 1) Logs in as 'user1' / 'token2026' and asserts the Admin tab is NOT present in the DOM
-  # 2) Verifies Dashboard KPI cards and category breakdown table render with live database counts
+  # 1) Logs in as 'user1' / 'token2026', confirms License tab is the initial active view with verbatim English GPL-3 text, and asserts Admin tab is NOT in DOM
+  # 2) Clicks Continue to Dashboard and verifies Dashboard KPI cards and category breakdown render with live database counts
   # 3) Switches to Live Coding tab, starts a coding session on scale 1, submits a rating via save_next_btn
   # 4) Queries the underlying SQLite file directly to confirm the new 'kodierung' row was persisted
   skip_if_no_shinytest2()
@@ -134,10 +147,16 @@ test_that("E2E-2: Restricted coder permissions, Dashboard rendering, and Live Co
   app$click("btn_login")
   app$wait_for_idle()
 
-  # Confirm Admin tab is hidden for non-admin role
+  # Confirm Admin tab is hidden for non-admin role and License view is active first
   ws_html <- app$get_html("#page_content")
   expect_false(grepl("tab_admin", ws_html))
-  expect_match(ws_html, "mod_dashboard-stat_card_total_kodierung")
+  expect_match(ws_html, "tab_license")
+  expect_match(app$get_html("#mod_license-license_card"), "GNU General Public License")
+
+  # Navigate from License view to Dashboard via Continue button
+  app$click("mod_license-btn_continue_dashboard_top")
+  app$wait_for_idle()
+  expect_match(app$get_html("#page_content"), "mod_dashboard-stat_card_total_kodierung")
 
   # Navigate to Live Coding tab
   app$set_inputs(main_nav_tabs = "tab_codings")
@@ -215,7 +234,7 @@ test_that("E2E-4: Admin Console user creation, rating correction, and DB Diagnos
   # 1) Logs in as 'admin' and opens the Admin tab
   # 2) Opens Add User modal, creates 'e2e_coder', and confirms persistence in SQLite
   # 3) Opens Coding Search & Correction, edits rating #201 to value 4, and confirms DB update
-  # 4) Opens DB Diagnostics, clicks Refresh, and verifies all 9 tables report active with 0 violations
+  # 4) Opens DB Diagnostics, clicks Refresh, and verifies all 14 tables report active with 0 violations
   skip_if_no_shinytest2()
 
   env_app <- local_e2e_app(name = "e2e_admin")

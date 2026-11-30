@@ -14,14 +14,14 @@ run_app_server(
 }
 \arguments{
 \item{config}{Optional named list of MySQL/MariaDB connection parameters
-passed to \code{\link[=get_db_pool]{get_db_pool()}} (\code{host}, \code{port}, \code{user}, \code{password}, \code{dbname},
-\code{minSize}, \code{maxSize}, \code{idleTimeout}). When \code{NULL} (default, recommended for
-server deployments), credentials are read from \code{.Renviron}.}
+(\code{host}, \code{port}, \code{user}, \code{password}, \code{dbname}, \code{minSize}, \code{maxSize},
+\code{idleTimeout}). When \code{NULL} (default, recommended for server deployments),
+credentials are read from \code{.Renviron}.}
 
-\item{empty}{Logical passed to \code{\link[=seed_initial_data]{seed_initial_data()}} when initializing a
-brand-new database. Defaults to \code{TRUE}. When omitted, the optional
-\code{CODINGMANAGER_EMPTY} environment variable is consulted before falling back
-to \code{TRUE}.}
+\item{empty}{Logical controlling whether a brand-new database starts with
+only minimal accounts (\code{TRUE}, default) or demonstration sample data
+(\code{FALSE}). When omitted, the optional \code{CODINGMANAGER_EMPTY} environment
+variable is consulted before falling back to \code{TRUE}.}
 
 \item{max_upload_size_gb}{Positive numeric maximum file upload size in
 gigabytes applied via \code{options(shiny.maxRequestSize = ...)} while the app

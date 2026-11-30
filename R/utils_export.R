@@ -1,3 +1,16 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # Data export, schema validation, and CSV download utilities
@@ -14,7 +27,8 @@
 #'
 #' @examples
 #' clean_table_columns(data.frame(source_id = 1L, Kurzreferenz = "RefA"))
-#' @export
+#' @keywords internal
+#' @noRd
 clean_table_columns <- function(df) {
   if (is.null(df) || !is.data.frame(df)) return(df)
   c_names <- colnames(df)
@@ -36,7 +50,8 @@ clean_table_columns <- function(df) {
 #'
 #' @examples
 #' get_table_pk_definition("sources")
-#' @export
+#' @keywords internal
+#' @noRd
 get_table_pk_definition <- function(table_name) {
   switch(as.character(table_name),
     "user_tokens"                    = "user_id",
@@ -48,6 +63,11 @@ get_table_pk_definition <- function(table_name) {
     "user_source_permissions"        = "source_id",
     "user_coding_source_permissions" = "source_id",
     "user_scale_permissions"         = "scale_id",
+    "reliability_sessions"           = "session_id",
+    "reliability_session_items"      = "session_id",
+    "reliability_session_ratings"    = "session_rating_id",
+    "reliability_session_metrics"    = "session_id",
+    "reliability_session_pairwise"   = "pairwise_id",
     NULL
   )
 }
@@ -73,7 +93,8 @@ get_table_pk_definition <- function(table_name) {
 #'   Vollstaendiges_Zitat = "Full citation"
 #' )
 #' validate_import_schema("sources", df, lang = "en")
-#' @export
+#' @keywords internal
+#' @noRd
 validate_import_schema <- function(target_table, df, lang = "en") {
   if (is.null(df) || nrow(df) == 0) {
     return(list(
@@ -121,7 +142,8 @@ validate_import_schema <- function(target_table, df, lang = "en") {
 #' \dontrun{
 #' csv_str <- export_table_to_csv(con, "sources")
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 export_table_to_csv <- function(con, table_name) {
   if (is.null(con) || is.null(table_name) || table_name == "") {
     return("")
@@ -156,7 +178,8 @@ export_table_to_csv <- function(con, table_name) {
 #'
 #' @examples
 #' export_table_template_csv("sources")
-#' @export
+#' @keywords internal
+#' @noRd
 export_table_template_csv <- function(table_name) {
   cols <- switch(as.character(table_name),
     "user_tokens"       = c("username", "token", "permissions", "is_active"),
@@ -185,7 +208,8 @@ export_table_template_csv <- function(table_name) {
 #' \dontrun{
 #' master_df <- fetch_consolidated_master_export(con)
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 fetch_consolidated_master_export <- function(con, scale_ids = NULL, source_ids = NULL, user_ids = NULL) {
   if (is.null(con)) return(data.frame())
 
@@ -260,4 +284,27 @@ fetch_consolidated_master_export <- function(con, scale_ids = NULL, source_ids =
     message("Error executing master export: ", e$message)
     data.frame()
   })
+}
+
+#' Write a Data Frame to a Semicolon-Delimited UTF-8 CSV File
+#'
+#' Shared internal CSV serialization helper used across training and
+#' development session export handlers to ensure consistent German/European
+#' spreadsheet formatting (`sep = ";"`, `dec = ","`, UTF-8 encoding).
+#'
+#' @param df A `data.frame` to serialize.
+#' @param file Character path to the destination CSV file.
+#' @return Invisibly returns `file`.
+#' @keywords internal
+write_utf8_semicolon_csv <- function(df, file) {
+  write.table(
+    df,
+    file = file,
+    sep = ";",
+    dec = ",",
+    row.names = FALSE,
+    na = "",
+    fileEncoding = "UTF-8"
+  )
+  invisible(file)
 }

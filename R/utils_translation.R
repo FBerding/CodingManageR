@@ -1,3 +1,16 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # Internationalization (i18n) and translation utilities
@@ -21,7 +34,8 @@
 #'
 #' @examples
 #' get_supported_languages()
-#' @export
+#' @keywords internal
+#' @noRd
 get_supported_languages <- function() {
   c("de", "en")
 }
@@ -35,7 +49,8 @@ get_supported_languages <- function() {
 #'
 #' @examples
 #' get_language_choices()
-#' @export
+#' @keywords internal
+#' @noRd
 get_language_choices <- function() {
   c("\U0001F310 DE" = "de", "\U0001F310 EN" = "en")
 }
@@ -51,7 +66,8 @@ get_language_choices <- function() {
 #'
 #' @examples
 #' find_translations_file()
-#' @export
+#' @keywords internal
+#' @noRd
 find_translations_file <- function() {
   candidates <- c(
     file.path("inst", "translations.json"),
@@ -95,7 +111,8 @@ find_translations_file <- function() {
 #' @examples
 #' dict <- load_translations()
 #' names(dict)
-#' @export
+#' @keywords internal
+#' @noRd
 load_translations <- function(force_reload = FALSE) {
   path <- find_translations_file()
   if (is.null(path)) {
@@ -158,7 +175,8 @@ load_translations <- function(force_reload = FALSE) {
 #' @examples
 #' detect_browser_language("de-DE")
 #' detect_browser_language("fr-FR", fallback = "en")
-#' @export
+#' @keywords internal
+#' @noRd
 detect_browser_language <- function(raw_lang = NULL, supported = get_supported_languages(), fallback = "en") {
   if (is.null(raw_lang) || length(raw_lang) == 0 || !nzchar(trimws(as.character(raw_lang[1])))) {
     return(fallback)
@@ -220,7 +238,8 @@ resolve_translation_path <- function(translations, lang_code, key_segments) {
 #'
 #' @examples
 #' tr("auth.login_title", lang = "en")
-#' @export
+#' @keywords internal
+#' @noRd
 tr <- function(key, lang = "en", ..., default = NULL) {
   if (is.null(key) || !nzchar(key)) return("")
 
@@ -272,7 +291,8 @@ tr <- function(key, lang = "en", ..., default = NULL) {
 #' \dontrun{
 #' language_selector_ui("app_language", current_lang = "en")
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 language_selector_ui <- function(id = "app_language", current_lang = "de", class = "") {
   choices <- get_language_choices()
   current_lang <- detect_browser_language(current_lang, fallback = "en")

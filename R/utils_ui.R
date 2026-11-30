@@ -1,3 +1,16 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # User interface components and modal builders for CodingManageR
@@ -24,7 +37,8 @@
 #' \dontrun{
 #' render_kpi_card_ui("Total Codings", "142", subtitle = "Active scale")
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 render_kpi_card_ui <- function(title, value, subtitle = NULL, bg_class = "bg-primary", width = 4) {
   column(
     width = width,
@@ -63,7 +77,8 @@ render_kpi_card_ui <- function(title, value, subtitle = NULL, bg_class = "bg-pri
 #' \dontrun{
 #' render_metric_badge_ui(0.84, is_percentage = FALSE)
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 render_metric_badge_ui <- function(val, is_percentage = FALSE, thresh_high = NULL, thresh_mid = NULL) {
   if (is.null(val) || is.na(val) || val == "" || val == "NA") {
     return(tags$span(class = "text-muted", "\u2014"))
@@ -109,7 +124,8 @@ render_metric_badge_ui <- function(val, is_percentage = FALSE, thresh_high = NUL
 #' \dontrun{
 #' build_scale_examples_modal(scale_df, active_level = 2, lang = "en")
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 build_scale_examples_modal <- function(scale_df, active_level = NULL, lang = "en") {
   if (is.null(scale_df) || nrow(scale_df) == 0) {
     return(modalDialog(
@@ -180,7 +196,8 @@ build_scale_examples_modal <- function(scale_df, active_level = NULL, lang = "en
 #' detail <- get_coding_detail_db(con, 201)
 #' showModal(build_edit_coding_value_modal(session$ns, detail, lang = "en"))
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 build_edit_coding_value_modal <- function(ns, rating_row, lang = "en") {
   if (is.null(rating_row) || nrow(rating_row) == 0) {
     return(modalDialog(
@@ -307,7 +324,8 @@ build_edit_coding_value_modal <- function(ns, rating_row, lang = "en") {
 #' df <- search_case_codings_db(con)
 #' build_coding_search_table_ui(session$ns, df[seq_len(min(25, nrow(df))), ], lang = "en")
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 build_coding_search_table_ui <- function(ns, page_df, lang = "en") {
   if (is.null(page_df) || nrow(page_df) == 0) {
     return(div(
@@ -412,7 +430,8 @@ build_coding_search_table_ui <- function(ns, page_df, lang = "en") {
 #' build_coding_search_pagination_ui(session$ns, total_rows = 48, cur_page = 1,
 #'   tot_pages = 2, lang = "en")
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 build_coding_search_pagination_ui <- function(ns, total_rows, cur_page, tot_pages, page_size = 25, lang = "en") {
   if (is.null(total_rows) || total_rows <= 0) return(NULL)
 
@@ -465,7 +484,8 @@ build_coding_search_pagination_ui <- function(ns, total_rows, cur_page, tot_page
 #' @examples
 #' format_int_locale(12500, lang = "en")
 #' format_int_locale(12500, lang = "de")
-#' @export
+#' @keywords internal
+#' @noRd
 format_int_locale <- function(x, lang = "en") {
   if (is.null(x) || length(x) == 0) return("0")
   num <- suppressWarnings(as.numeric(x[1]))

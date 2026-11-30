@@ -1,3 +1,16 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # Dependencies (shiny, DBI) are imported via NAMESPACE
@@ -19,7 +32,8 @@
 #'   ui <- shiny::fluidPage(schulungUI("mod_training"))
 #' }
 #'
-#' @export
+#' @keywords internal
+#' @noRd
 schulungUI <- function(id) {
   ns <- NS(id)
   uiOutput(ns("schulungs_bereich"))
@@ -68,7 +82,8 @@ schulungUI <- function(id) {
 #' )
 #' }
 #'
-#' @export
+#' @keywords internal
+#' @noRd
 schulungServer <- function(id, db_con, user_id_reactive = NULL, username_reactive, kategorie_spalten, kategorien_liste, trigger_parent, scales_trigger = NULL, current_lang = reactiveVal("de")) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
@@ -558,8 +573,7 @@ schulungServer <- function(id, db_con, user_id_reactive = NULL, username_reactiv
     })
 
     # Download handler for the training results table (semicolon-delimited CSV).
-    # All coded texts remain available during interactive training, while non-admin
-    # CSV downloads omit case texts from sources not permitted for the user.
+    # Exports full case texts together with ratings, references, and source metadata.
     output$download_session_csv <- downloadHandler(
       filename = function() {
         lang <- get_lang()
@@ -574,7 +588,6 @@ schulungServer <- function(id, db_con, user_id_reactive = NULL, username_reactiv
 
         sql_dl <- paste0("
           SELECT u.text_id AS c_id,
-                 t.source_id AS c_source_id,
                  COALESCE(s.Kurzreferenz, '-') AS c_src,
                  ", ref_expr, ",
                  ", lic_expr, ",
@@ -601,19 +614,6 @@ schulungServer <- function(id, db_con, user_id_reactive = NULL, username_reactiv
         params_all <- list(input$gewaehlte_kategorie, u_info$id, input$gewaehlte_kategorie, ziel_einheiten())
         df <- dbGetQuery(db_con, sql_dl, params = params_all)
 
-        is_admin <- identical(u_info$permissions, "admin")
-        if (!is_admin && nrow(df) > 0 && "c_source_id" %in% colnames(df)) {
-          permitted_sids <- get_user_permitted_sources_db(db_con, u_info$id, is_admin = FALSE)
-          unpermitted <- is.na(df$c_source_id) | !(as.integer(df$c_source_id) %in% as.integer(permitted_sids))
-          if (any(unpermitted)) {
-            df$c_txt <- as.character(df$c_txt)
-            df$c_txt[unpermitted] <- tr("training.csv_text_not_permitted", lang)
-          }
-        }
-        if ("c_source_id" %in% colnames(df)) {
-          df$c_source_id <- NULL
-        }
-
         if (ncol(df) == 9) {
           colnames(df) <- c(
             tr("training.col_text_id", lang),
@@ -627,7 +627,7 @@ schulungServer <- function(id, db_con, user_id_reactive = NULL, username_reactiv
             tr("training.col_result", lang)
           )
         }
-        write.table(df, file, sep = ";", dec = ",", row.names = FALSE, na = "", fileEncoding = "UTF-8")
+        write_utf8_semicolon_csv(df, file)
       }
     )
 

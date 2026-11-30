@@ -1,3 +1,16 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # ==============================================================================
@@ -658,7 +671,7 @@ test_that("adminServer Subtabs 7 & 8 (Import/Export Modals, CSV Downloads/Upload
       session$setInputs(btn_refresh_diagnostics = 1L)
       session$flushReact()
       rep_clean <- db_diagnostics_report()
-      expect_equal(rep_clean$existing_tables_count, 9L)
+      expect_equal(rep_clean$existing_tables_count, 14L)
       expect_equal(rep_clean$total_violations, 0L)
       expect_true(rep_clean$foreign_keys_active)
       expect_match(ui_to_html(output$db_diag_summary_cards), "bg-success")
@@ -681,7 +694,7 @@ test_that("adminServer Subtabs 7 & 8 (Import/Export Modals, CSV Downloads/Upload
 })
 
 test_that("adminServer handles coordinator fallbacks, user self-edit/permissions guards, and content validation edge cases", {
-  # Covers remaining non-MySQL branches in R/modul_admin.R, R/modul_admin_users.R, and R/modul_admin_content.R:
+  # Covers remaining non-MySQL branches in R/modul_admin.R, R/modul_admin_users_*.R, and R/modul_admin_{texts,sources,scales}.R:
   # 1) adminUI() with valid selected_subtab and invalid fallback
   # 2) adminServer() with scalar current_user/current_lang and current_user_id = NULL DB lookup
   # 3) Users: nonexistent target guards, admin scale-permissions notification, admin self-edit modal/save,
@@ -879,7 +892,7 @@ test_that("adminServer handles coordinator fallbacks, user self-edit/permissions
 })
 
 test_that("adminServer covers export filter modal searches, zero-selection warnings, upload errors, legacy exports, and template fallbacks", {
-  # Covers remaining non-MySQL branches in R/modul_admin_data.R:
+  # Covers remaining non-MySQL branches in R/modul_admin_import.R and R/modul_admin_master_export.R:
   # 1) Live search (matched + unmatched) inside Scales, Sources, and Users export filter modals
   # 2) Zero-selection warning badges (bg-warning) & blocked summary badge + export_err_missing_group
   # 3) Texts CSV upload missing source_id column & DB transaction abort (duplicate PK in same CSV)
@@ -1018,7 +1031,7 @@ test_that("adminServer covers export filter modal searches, zero-selection warni
 })
 
 test_that("adminServer covers all 16 reliability metrics, zero-session fallbacks, nonexistent rating edit, and missing-table diagnostics", {
-  # Covers remaining non-MySQL branches in R/modul_admin_analytics.R:
+  # Covers remaining non-MySQL branches in R/modul_admin_{reliability,coding_search,diagnostics}.R:
   # 1) All 16 reliability metric switch branches (+ unknown fallback) in KPI cards and comparison plot
   # 2) Zero-training / zero-coding DB fallback (both global and scale-filtered = 36+ lines)
   # 3) Coder drilldown modal with 0 trainings/0 codings and with NA balanced_accuracy/iota fields
@@ -1111,7 +1124,7 @@ test_that("adminServer covers all 16 reliability metrics, zero-session fallbacks
       session$setInputs(btn_refresh_diagnostics = 1L)
       session$flushReact()
       rep_missing <- db_diagnostics_report()
-      expect_equal(rep_missing$existing_tables_count, 8L)
+      expect_equal(rep_missing$existing_tables_count, 13L)
       summary_html <- ui_to_html(output$db_diag_summary_cards)
       tables_html <- ui_to_html(output$db_diag_tables_overview)
       audit_html <- ui_to_html(output$db_diag_integrity_audit)
@@ -1119,7 +1132,7 @@ test_that("adminServer covers all 16 reliability metrics, zero-session fallbacks
       expect_match(summary_html, "cm-kpi-title")
       expect_false(grepl("cm-kpi-label", summary_html, fixed = TRUE))
       expect_match(tables_html, "bg-danger")
-      expect_match(tables_html, "Schema incomplete \\(8/9 tables\\)")
+      expect_match(tables_html, "Schema incomplete \\(13/14 tables\\)")
       expect_false(grepl("Schema 100 percent complete", tables_html, fixed = TRUE))
       expect_match(audit_html, "bg-warning")
       expect_false(grepl("shadow-2xs", audit_html, fixed = TRUE))

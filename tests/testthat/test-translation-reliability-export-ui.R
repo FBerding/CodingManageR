@@ -1,3 +1,16 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # ==============================================================================
@@ -232,7 +245,12 @@ test_that("export helpers sanitize BOM columns, map all 9 PKs, validate schemas,
     scale_definitions = "scale_id",
     user_source_permissions = "source_id",
     user_coding_source_permissions = "source_id",
-    user_scale_permissions = "scale_id"
+    user_scale_permissions = "scale_id",
+    reliability_sessions = "session_id",
+    reliability_session_items = "item_id",
+    reliability_session_ratings = "session_rating_id",
+    reliability_session_metrics = "session_id",
+    reliability_session_pairwise = "pairwise_id"
   )
   for (tbl in names(expected_pks)) {
     expect_equal(get_table_pk_definition(tbl), unname(expected_pks[[tbl]]))

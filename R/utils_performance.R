@@ -1,3 +1,16 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 #' Compute Inter-Rater Reliability Metrics via `aifeducation`
@@ -20,7 +33,8 @@
 #' \dontrun{
 #' berechne_aifeducation_metriken(c(0, 1, 2, 3), c(0, 1, 2, 3), max_val = 3)
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 berechne_aifeducation_metriken <- function(user_vals, true_vals, max_val) {
   all_levels <- as.character(0:max_val)
 

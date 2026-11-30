@@ -1,3 +1,16 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # Database operations and permission utilities for CodingManageR
@@ -16,7 +29,8 @@
 #'
 #' @examples
 #' generate_security_token(16)
-#' @export
+#' @keywords internal
+#' @noRd
 generate_security_token <- function(length = 12) {
   if (!is.numeric(length) || length <= 0) {
     stop("Parameter 'length' must be a positive integer.")
@@ -41,7 +55,8 @@ generate_security_token <- function(length = 12) {
 #' rand_expr <- get_db_random_function(con)
 #' query <- paste0("SELECT * FROM texts ORDER BY ", rand_expr, " LIMIT 1")
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 get_db_random_function <- function(con) {
   if (is.null(con)) return("RANDOM()")
   if (is_mysql_connection(con)) "RAND()" else "RANDOM()"
@@ -66,7 +81,8 @@ get_db_random_function <- function(con) {
 #' \dontrun{
 #' get_user_info_db(con, username = "admin")
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 get_user_info_db <- function(con, username, user_id = NULL) {
   u_name <- if (is.reactive(username)) username() else as.character(username)
   u_id <- if (!is.null(user_id)) {
@@ -122,7 +138,8 @@ get_user_info_db <- function(con, username, user_id = NULL) {
 #' \dontrun{
 #' get_user_permitted_sources_db(con, user_id = 1L, is_admin = TRUE)
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 get_user_permitted_sources_db <- function(con, user_id, is_admin = FALSE) {
   if (isTRUE(is_admin)) {
     all_res <- tryCatch({
@@ -157,7 +174,8 @@ get_user_permitted_sources_db <- function(con, user_id, is_admin = FALSE) {
 #' \dontrun{
 #' get_user_permitted_coding_sources_db(con, user_id = 1L, is_admin = TRUE)
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 get_user_permitted_coding_sources_db <- function(con, user_id, is_admin = FALSE) {
   if (isTRUE(is_admin)) {
     all_res <- tryCatch({
@@ -196,7 +214,8 @@ get_user_permitted_coding_sources_db <- function(con, user_id, is_admin = FALSE)
 #' \dontrun{
 #' count_unrated_cases_db(con, scale_identifier = 1L, user_id = 1L)
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 count_unrated_cases_db <- function(con, scale_identifier, user_id, mode = "alle", source_id = NULL, permitted_source_ids = NULL) {
   if (is.null(con) || is.null(scale_identifier) || is.na(scale_identifier) || scale_identifier == "") {
     return(0L)
@@ -255,7 +274,8 @@ count_unrated_cases_db <- function(con, scale_identifier, user_id, mode = "alle"
 #' \dontrun{
 #' draw_unrated_case_db(con, scale_identifier = 1L, user_id = 1L)
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 draw_unrated_case_db <- function(con, scale_identifier, user_id, mode = "alle", source_id = NULL, permitted_source_ids = NULL) {
   if (is.null(con) || is.null(scale_identifier) || is.na(scale_identifier) || scale_identifier == "") {
     return(data.frame())
@@ -327,7 +347,8 @@ draw_unrated_case_db <- function(con, scale_identifier, user_id, mode = "alle", 
 #' results <- search_case_codings_db(con, scale_filter = "1",
 #'   type_filter = "kodierung", search_query = "101")
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 search_case_codings_db <- function(con, scale_filter = "all", type_filter = "all", search_query = "") {
   if (is.null(con)) return(data.frame())
 
@@ -442,7 +463,8 @@ search_case_codings_db <- function(con, scale_filter = "all", type_filter = "all
 #' \dontrun{
 #' get_coding_detail_db(con, rating_id = 201L)
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 get_coding_detail_db <- function(con, rating_id) {
   if (is.null(con) || is.null(rating_id) || is.na(rating_id)) return(data.frame())
 
@@ -514,7 +536,8 @@ get_coding_detail_db <- function(con, rating_id) {
 #' \dontrun{
 #' res <- update_coding_rating_value_db(con, rating_id = 201, new_value = 2)
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 update_coding_rating_value_db <- function(con, rating_id, new_value) {
   if (is.null(con) || is.null(rating_id) || is.na(rating_id)) {
     return(list(success = FALSE, message = "Invalid database connection or rating_id."))

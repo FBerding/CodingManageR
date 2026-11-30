@@ -72,6 +72,7 @@ jobs:
       - name: Build pkgdown site into docs/
         run: |
           Rscript -e '
+            pkgdown::clean_site(force = TRUE)
             pkgdown::build_site(devel = FALSE, install = FALSE, preview = FALSE)
           '
 
@@ -87,6 +88,13 @@ jobs:
           test -f docs/articles/introduction.html
           test -f docs/articles/CodingManageR-de.html
           test -f docs/articles/introduction-de.html
+          test -f docs/reference/index.html
+          test -f docs/reference/run_app.html
+          test -f docs/reference/run_app_local.html
+          test -f docs/reference/run_app_server.html
+          test ! -f docs/reference/adminServer.html
+          test ! -f docs/reference/create_all_tables.html
+          test ! -f docs/reference/CodingManageR-app.html
 
           shopt -s nullglob
           src_en_pngs=(vignettes/figures/*.png)

@@ -38,7 +38,7 @@ function parseTestFiles() {
     const lines = content.split(/\r?\n/);
 
     let covers = '';
-    for (const line of lines.slice(0, 10)) {
+    for (const line of lines.slice(0, 30)) {
       const m = line.match(/^#\s*Covers:\s*(.+)$/);
       if (m) {
         covers = m[1].trim();

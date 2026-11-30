@@ -1,3 +1,16 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # ==============================================================================
@@ -789,6 +802,148 @@ coding_manager_css <- function() {
       background-color: var(--cm-bg-canvas);
       border-top: 1px solid var(--cm-border);
       padding: 12px 20px;
+    }
+
+    /* =======================================================================
+       License View (Verbatim English GPL-3 Document Card)
+       ======================================================================= */
+    .cm-license-wrap {
+      padding: 4px 0 18px 0;
+    }
+
+    .cm-license-card {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .cm-license-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px 20px;
+      padding: 18px 24px;
+      background-color: var(--cm-bg-subtle);
+      border-bottom: 1px solid var(--cm-border);
+    }
+
+    .cm-license-header-info {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+      flex: 1 1 320px;
+    }
+
+    .cm-license-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cm-license-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: var(--cm-radius-sm);
+      background-color: var(--cm-indigo);
+      color: #FFFFFF;
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .cm-license-title {
+      font-size: 1.08rem;
+      font-weight: 600;
+      color: var(--cm-ink-heading);
+    }
+
+    .cm-license-notice {
+      font-size: 0.86rem;
+      color: var(--cm-ink-muted);
+      line-height: 1.45;
+    }
+
+    .cm-license-header-actions {
+      flex-shrink: 0;
+    }
+
+    .cm-license-body {
+      padding: 26px 28px;
+      background-color: var(--cm-bg-surface);
+    }
+
+    .cm-license-prose {
+      max-width: 78ch;
+      margin: 0 auto;
+      color: var(--cm-ink);
+      font-size: 0.94rem;
+      line-height: 1.68;
+    }
+
+    .cm-license-prose .cm-license-h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--cm-ink-heading);
+      margin: 0 0 12px 0;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--cm-indigo-soft);
+    }
+
+    .cm-license-prose .cm-license-h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--cm-indigo);
+      margin: 26px 0 12px 0;
+      padding-top: 14px;
+      border-top: 1px solid var(--cm-border);
+      letter-spacing: 0.01em;
+    }
+
+    .cm-license-prose .cm-license-h3 {
+      font-size: 1.0rem;
+      font-weight: 600;
+      color: var(--cm-ink-heading);
+      margin: 20px 0 8px 0;
+    }
+
+    .cm-license-prose p {
+      margin: 0 0 12px 0;
+    }
+
+    .cm-license-prose .cm-license-list {
+      margin: 0 0 14px 0;
+      padding-left: 1.5rem;
+    }
+
+    .cm-license-prose .cm-license-list li {
+      margin-bottom: 8px;
+    }
+
+    .cm-license-prose a {
+      color: var(--cm-indigo);
+      text-decoration: underline;
+    }
+
+    .cm-license-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+      padding: 14px 24px;
+      background-color: var(--cm-bg-canvas);
+      border-top: 1px solid var(--cm-border);
+    }
+
+    @media (max-width: 768px) {
+      .cm-license-header,
+      .cm-license-body,
+      .cm-license-footer {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {

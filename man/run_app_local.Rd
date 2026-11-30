@@ -11,11 +11,12 @@ run_app_local(sqlite_path = NULL, empty = TRUE)
 different \code{.sqlite} path creates or reopens a separate, isolated project;
 the parent directory must already exist.}
 
-\item{empty}{Logical passed to \code{\link[=seed_initial_data]{seed_initial_data()}} when initializing a fresh
-database. Defaults to \code{TRUE} (creates only the default \code{admin} and
-\code{historic_user} accounts). When \code{FALSE}, demonstration data is only inserted
-into a brand-new, empty database; existing SQLite files or databases that
-already contain rows are left untouched and trigger a warning.}
+\item{empty}{Logical controlling whether a brand-new database starts with
+only minimal accounts (\code{TRUE}, default: creates only the default \code{admin}
+and \code{historic_user} accounts) or demonstration sample data (\code{FALSE}). When
+\code{FALSE}, demonstration data is only inserted into a brand-new, empty
+database; existing SQLite files or databases that already contain rows are
+left untouched and trigger a warning.}
 }
 \value{
 A \code{shiny.appobj} object that launches the local Shiny portal when

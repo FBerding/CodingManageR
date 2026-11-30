@@ -1,15 +1,28 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 #' CodingManageR Shiny Application Entrypoint
 #'
-#' Provides CRAN-compliant exported functions [coding_manager_ui()],
-#' [coding_manager_server()], [run_app_local()], [run_app_server()], and
-#' [run_app()] to launch the qualitative coding and training portal either
-#' locally (SQLite) or on a multi-user server (MySQL/MariaDB) without top-level
-#' side effects.
+#' Provides CRAN-compliant exported functions [run_app_local()],
+#' [run_app_server()], and [run_app()] to launch the qualitative coding and
+#' training portal either locally (SQLite) or on a multi-user server
+#' (MySQL/MariaDB) without top-level side effects.
 #'
 #' @name CodingManageR-app
 #' @keywords internal
+#' @noRd
 NULL
 
 #' Resolve Active CodingManageR Package Version
@@ -56,7 +69,8 @@ coding_manager_version <- function() {
 #' \dontrun{
 #' ui <- coding_manager_ui(lang = "en")
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 coding_manager_ui <- function(lang = "de") {
   init_lang <- detect_browser_language(lang, fallback = "de")
   coding_manager_register_assets()
@@ -118,7 +132,8 @@ coding_manager_ui <- function(lang = "de") {
 #' account lockout), bilingual UI localization (`de`/`en`), reactive scale
 #' catalog synchronization, the on-demand role-aware Getting Started spotlight
 #' tutorial (including automatic tab/subtab switching), and routing to the
-#' Dashboard, Coding Training, Live Coding, and Admin Console Shiny modules.
+#' Dashboard, Development, Coding Training, Live Coding, and Admin Console
+#' Shiny modules.
 #'
 #' @param input Standard Shiny server `input` object.
 #' @param output Standard Shiny server `output` object.
@@ -128,22 +143,22 @@ coding_manager_ui <- function(lang = "de") {
 #'   ownership and the connection is not automatically closed on session end.
 #' @param sqlite_path Optional path to a local SQLite database file used when
 #'   `db_con` is `NULL`.
-#' @param config Optional named database configuration list passed to [get_db_pool()].
-#' @param seed_empty Logical passed to [seed_initial_data()] on first startup.
+#' @param config Optional named database configuration list passed to the
+#'   internal database pool initializer (`get_db_pool()`).
+#' @param seed_empty Logical passed to the internal database seeder
+#'   (`seed_initial_data()`) on first startup.
 #'   Defaults to `TRUE` (minimal admin account) unless overridden via options or argument.
 #'   When `FALSE`, demonstration data is only seeded into a brand-new, empty
 #'   database; existing SQLite files or populated databases are protected and
 #'   emit a warning instead.
-#' @param fallback_to_sqlite Logical passed to [get_db_pool()]. Defaults to `TRUE`.
+#' @param fallback_to_sqlite Logical passed to the internal database pool
+#'   initializer (`get_db_pool()`). Defaults to `TRUE`.
 #'   Set to `FALSE` (used by [run_app_server()]) to enforce strict MySQL/MariaDB
 #'   connectivity without silently falling back to a local SQLite file.
 #'
 #' @return Invisibly returns `NULL`.
-#' @examples
-#' \dontrun{
-#' shiny::shinyApp(ui = coding_manager_ui(), server = coding_manager_server)
-#' }
-#' @export
+#' @keywords internal
+#' @noRd
 coding_manager_server <- function(input, output, session,
                                   db_con = NULL,
                                   sqlite_path = NULL,
@@ -235,9 +250,10 @@ coding_manager_server <- function(input, output, session,
   login_error_key <- reactiveVal(NULL)
 
   # Shared invalidation triggers & tutorial state
-  data_trigger    <- reactiveVal(0L)
-  scales_trigger  <- reactiveVal(0L)
-  tutorial_active <- reactiveVal(FALSE)
+  data_trigger         <- reactiveVal(0L)
+  scales_trigger       <- reactiveVal(0L)
+  tutorial_active      <- reactiveVal(FALSE)
+  reset_to_license_tab <- reactiveVal(TRUE)
 
   send_tutorial_msg <- function(type, message) {
     if (!is.null(session) && is.function(session$sendCustomMessage)) {
@@ -308,6 +324,7 @@ coding_manager_server <- function(input, output, session,
     }
 
     login_error_key(NULL)
+    reset_to_license_tab(TRUE)
     current_user(as.character(user_row$username[1]))
     current_user_id(as.integer(user_row$user_id[1]))
     current_role(as.character(user_row$permissions[1]))
@@ -331,6 +348,7 @@ coding_manager_server <- function(input, output, session,
     tutorial_active(FALSE)
     send_tutorial_msg("cm_close_tutorial", list(reason = "logout"))
     logged_in(FALSE)
+    reset_to_license_tab(TRUE)
     current_user(NULL)
     current_user_id(NULL)
     current_role(NULL)
@@ -374,7 +392,7 @@ coding_manager_server <- function(input, output, session,
     if (!is.list(req_nav)) return()
 
     is_admin <- identical(current_role(), "admin")
-    allowed_main <- c("tab_dashboard", "tab_training", "tab_codings", if (is_admin) "tab_admin")
+    allowed_main <- c("tab_license", "tab_dashboard", "tab_reliability_sessions", "tab_training", "tab_codings", if (is_admin) "tab_admin")
     if (!is.null(req_nav$main_tab) && is.character(req_nav$main_tab) && req_nav$main_tab %in% allowed_main) {
       updateTabsetPanel(session, "main_nav_tabs", selected = req_nav$main_tab)
     }
@@ -447,6 +465,24 @@ coding_manager_server <- function(input, output, session,
     trigger_parent = data_trigger,
     scales_trigger = scales_trigger,
     current_lang = current_lang
+  )
+
+  reliabilitySessionsServer(
+    id = "mod_reliability_sessions",
+    db_con = active_con,
+    user_id_reactive = current_user_id,
+    username_reactive = current_user,
+    role_reactive = current_role,
+    kategorie_spalten = kategorie_spalten,
+    kategorien_liste = kategorien_liste,
+    trigger_parent = data_trigger,
+    scales_trigger = scales_trigger,
+    current_lang = current_lang
+  )
+
+  licenseServer(
+    id = "mod_license",
+    parent_session = session
   )
 
   adminServer(
@@ -525,17 +561,32 @@ coding_manager_server <- function(input, output, session,
     u_role <- current_role()
     is_admin <- identical(u_role, "admin")
 
-    active_main_tab <- isolate(input$main_nav_tabs)
-    valid_main_tabs <- c("tab_dashboard", "tab_training", "tab_codings", if (is_admin) "tab_admin")
-    if (is.null(active_main_tab) || !(active_main_tab %in% valid_main_tabs)) {
-      active_main_tab <- "tab_dashboard"
+    valid_main_tabs <- c("tab_license", "tab_dashboard", "tab_reliability_sessions", "tab_training", "tab_codings", if (is_admin) "tab_admin")
+    if (isTRUE(isolate(reset_to_license_tab()))) {
+      active_main_tab <- "tab_license"
+      reset_to_license_tab(FALSE)
+    } else {
+      active_main_tab <- isolate(input$main_nav_tabs)
+      if (is.null(active_main_tab) || !(active_main_tab %in% valid_main_tabs)) {
+        active_main_tab <- "tab_license"
+      }
     }
 
     tabs <- list(
       tabPanel(
+        title = tagList(icon("file-contract"), " ", tr("nav.license", lang)),
+        value = "tab_license",
+        licenseUI("mod_license", lang = lang)
+      ),
+      tabPanel(
         title = tagList(icon("chart-line"), " ", tr("nav.dashboard", lang)),
         value = "tab_dashboard",
         dashboardUI("mod_dashboard", lang = lang)
+      ),
+      tabPanel(
+        title = tagList(icon("scale-balanced"), " ", tr("nav.reliability_sessions", lang)),
+        value = "tab_reliability_sessions",
+        reliabilitySessionsUI("mod_reliability_sessions")
       ),
       tabPanel(
         title = tagList(icon("graduation-cap"), " ", tr("nav.training", lang)),
@@ -755,11 +806,12 @@ build_coding_manager_app <- function(sqlite_path = NULL,
 #' @param sqlite_path Optional file path to a local SQLite database. Passing a
 #'   different `.sqlite` path creates or reopens a separate, isolated project;
 #'   the parent directory must already exist.
-#' @param empty Logical passed to [seed_initial_data()] when initializing a fresh
-#'   database. Defaults to `TRUE` (creates only the default `admin` and
-#'   `historic_user` accounts). When `FALSE`, demonstration data is only inserted
-#'   into a brand-new, empty database; existing SQLite files or databases that
-#'   already contain rows are left untouched and trigger a warning.
+#' @param empty Logical controlling whether a brand-new database starts with
+#'   only minimal accounts (`TRUE`, default: creates only the default `admin`
+#'   and `historic_user` accounts) or demonstration sample data (`FALSE`). When
+#'   `FALSE`, demonstration data is only inserted into a brand-new, empty
+#'   database; existing SQLite files or databases that already contain rows are
+#'   left untouched and trigger a warning.
 #'
 #' @return A `shiny.appobj` object that launches the local Shiny portal when
 #'   printed or run interactively.
@@ -819,13 +871,13 @@ run_app_local <- function(sqlite_path = NULL, empty = TRUE) {
 #' package and restarting Shiny Server -- no manual edits to `app.R` are needed.
 #'
 #' @param config Optional named list of MySQL/MariaDB connection parameters
-#'   passed to [get_db_pool()] (`host`, `port`, `user`, `password`, `dbname`,
-#'   `minSize`, `maxSize`, `idleTimeout`). When `NULL` (default, recommended for
-#'   server deployments), credentials are read from `.Renviron`.
-#' @param empty Logical passed to [seed_initial_data()] when initializing a
-#'   brand-new database. Defaults to `TRUE`. When omitted, the optional
-#'   `CODINGMANAGER_EMPTY` environment variable is consulted before falling back
-#'   to `TRUE`.
+#'   (`host`, `port`, `user`, `password`, `dbname`, `minSize`, `maxSize`,
+#'   `idleTimeout`). When `NULL` (default, recommended for server deployments),
+#'   credentials are read from `.Renviron`.
+#' @param empty Logical controlling whether a brand-new database starts with
+#'   only minimal accounts (`TRUE`, default) or demonstration sample data
+#'   (`FALSE`). When omitted, the optional `CODINGMANAGER_EMPTY` environment
+#'   variable is consulted before falling back to `TRUE`.
 #' @param max_upload_size_gb Positive numeric maximum file upload size in
 #'   gigabytes applied via `options(shiny.maxRequestSize = ...)` while the app
 #'   runs (restored cleanly on app shutdown). Defaults to `3` (3 GB). When
@@ -902,13 +954,15 @@ run_app_server <- function(config = NULL,
 #' @param sqlite_path Optional file path to a local SQLite database. Passing a
 #'   different `.sqlite` path creates or reopens a separate, isolated project;
 #'   the parent directory must already exist.
-#' @param config Optional named list of database configuration parameters passed
-#'   to [get_db_pool()].
-#' @param empty Logical passed to [seed_initial_data()] when initializing a fresh
-#'   database. Defaults to `TRUE` (creates only the default `admin` and
-#'   `historic_user` accounts). When `FALSE`, demonstration data is only inserted
-#'   into a brand-new, empty database; existing SQLite files or databases that
-#'   already contain rows are left untouched and trigger a warning.
+#' @param config Optional named list of database connection configuration
+#'   parameters (`host`, `port`, `user`, `password`, `dbname`, `sqlite_path`,
+#'   `minSize`, `maxSize`, `idleTimeout`).
+#' @param empty Logical controlling whether a brand-new database starts with
+#'   only minimal accounts (`TRUE`, default: creates only the default `admin`
+#'   and `historic_user` accounts) or demonstration sample data (`FALSE`). When
+#'   `FALSE`, demonstration data is only inserted into a brand-new, empty
+#'   database; existing SQLite files or databases that already contain rows are
+#'   left untouched and trigger a warning.
 #' @param max_upload_size_gb Positive numeric maximum file upload size in
 #'   gigabytes applied via `options(shiny.maxRequestSize = ...)` while the app
 #'   runs (restored cleanly on app shutdown). Defaults to `3` (3 GB). Set to

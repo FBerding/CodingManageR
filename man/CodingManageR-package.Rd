@@ -14,11 +14,12 @@ connections for Open Source Shiny Server deployments.
 \details{
 Key capabilities include:
 \itemize{
+\item Blind multi-rater category development sessions (no prior gold standards required) with multi-rater/pairwise reliability metrics and admin promotion of unanimous cases to gold standards
 \item Sixteen inter-rater reliability and agreement metrics computed via \code{aifeducation}
 \item Stratified gold-standard training pools across all ordinal scale levels
 \item Live field coding with per-user source and scale permissions
 \item Consolidated master CSV exports and schema-validated CSV imports
-\item On-demand interactive Getting Started spotlight tutorial with role-aware tracks
+\item On-demand interactive Getting Started spotlight tutorial with role-aware 4-part (admin) and 2-part (coder) tracks
 \item Bilingual (German/English) localization with automatic browser detection
 }
 }

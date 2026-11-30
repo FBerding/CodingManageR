@@ -1,3 +1,16 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # Dependencies (shiny, DBI, ggplot2) are imported via NAMESPACE
@@ -27,7 +40,8 @@
 #'   ui <- dashboardUI("mod_dashboard", lang = "en")
 #' }
 #'
-#' @export
+#' @keywords internal
+#' @noRd
 dashboardUI <- function(id, kategorie_spalten = NULL, lang = "en", selected_tab = "tab_progress") {
   ns <- NS(id)
   active_tab <- if (!is.null(selected_tab) && selected_tab %in% c("tab_progress", "tab_scales_overview")) selected_tab else "tab_progress"
@@ -179,7 +193,8 @@ dashboardUI <- function(id, kategorie_spalten = NULL, lang = "en", selected_tab 
 #' )
 #' }
 #'
-#' @export
+#' @keywords internal
+#' @noRd
 dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reactive, trigger_reactive, kategorie_spalten, scales_trigger = NULL, current_lang = reactiveVal("de")) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns

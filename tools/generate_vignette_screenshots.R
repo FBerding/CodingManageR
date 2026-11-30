@@ -1,4 +1,18 @@
 #!/usr/bin/env Rscript
+
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # ==============================================================================
@@ -62,11 +76,11 @@ build_demo_sqlite <- function() {
   on.exit(DBI::dbDisconnect(con), add = TRUE)
 
   DBI::dbExecute(con, "PRAGMA foreign_keys = ON;")
-  CodingManageR::create_all_tables(con, verbose = FALSE)
-  suppressMessages(CodingManageR::seed_initial_data(con, empty = FALSE))
+  CodingManageR:::create_all_tables(con, verbose = FALSE)
+  suppressMessages(CodingManageR:::seed_initial_data(con, empty = FALSE))
 
   # Ensure complete 0..4 gold-standard coverage for scale 1 (S1_Cognitive_Activation) so
-  # 1. Coding Training starts deterministically with authentic classroom observation cases.
+  # 2. Coding Training starts deterministically with authentic classroom observation cases.
   gold_uid <- DBI::dbGetQuery(
     con,
     "SELECT user_id FROM user_tokens WHERE username = 'gold_standard' LIMIT 1"
@@ -271,8 +285,11 @@ main <- function() {
   # ----------------------------------------------------------------------------
   # 2-4. Coder Views (user1): Dashboard, Active Coding Training, Active Live Coding
   # ----------------------------------------------------------------------------
-  sign_in_as(app, "user1", "token2026", "#mod_dashboard-stat_card_total_kodierung")
+  sign_in_as(app, "user1", "token2026", "#mod_license-btn_continue_dashboard_top")
   set_ui_language(app, cfg$lang)
+  app$click("mod_license-btn_continue_dashboard_top")
+  app$wait_for_idle(duration = 500, timeout = 30000)
+  wait_for_selector(app, "#mod_dashboard-stat_card_total_kodierung")
   wait_for_plot_img(app, "mod_dashboard-training_reliability_plot")
   capture_view(app, cfg$output_dir, "02-dashboard.png")
 

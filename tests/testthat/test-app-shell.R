@@ -1,3 +1,16 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # ==============================================================================
@@ -126,13 +139,30 @@ test_that("coding_manager_server enforces authentication, inactive lockout, RBAC
       user_page <- ui_to_html(output$page_content)
       expect_match(user_page, "cm-assets/logo\\.png")
       expect_match(user_page, "cm-brand-logo")
+      expect_match(user_page, "tab_license")
       expect_match(user_page, "tab_dashboard")
+      expect_match(user_page, "tab_reliability_sessions")
       expect_match(user_page, "tab_training")
       expect_match(user_page, "tab_codings")
       expect_match(user_page, "btn_start_tutorial")
       expect_match(user_page, "nav-tabs")
       expect_false(grepl("nav-pills", user_page))
       expect_false(grepl("tab_admin", user_page))
+
+      # Verify exact main tab order: Lizenz/License -> Dashboard -> 1. Entwicklung -> 2. Schulung -> 3. Kodierung
+      pos_lic <- regexpr('data-value="tab_license"', user_page, fixed = TRUE)[1]
+      pos_dash <- regexpr('data-value="tab_dashboard"', user_page, fixed = TRUE)[1]
+      pos_dev <- regexpr('data-value="tab_reliability_sessions"', user_page, fixed = TRUE)[1]
+      pos_train <- regexpr('data-value="tab_training"', user_page, fixed = TRUE)[1]
+      pos_cod <- regexpr('data-value="tab_codings"', user_page, fixed = TRUE)[1]
+      expect_true(pos_lic > 0L && pos_dash > pos_lic && pos_dev > pos_dash && pos_train > pos_dev && pos_cod > pos_train)
+
+      # Verify License tab is the initial active view immediately after login and shows DE tab label + English GPL-3 text
+      expect_match(user_page, 'data-value="tab_license"[^>]*class="[^"]*active|class="[^"]*active[^"]*"[^>]*data-value="tab_license"')
+      expect_match(user_page, "Lizenz")
+      expect_match(user_page, "GNU General Public License")
+      expect_match(user_page, "Version 3, 29 June 2007")
+      expect_match(user_page, "END OF TERMS AND CONDITIONS")
 
       # 5. Header Refresh button bumps both triggers
       prev_dt <- data_trigger()
@@ -159,6 +189,9 @@ test_that("coding_manager_server enforces authentication, inactive lockout, RBAC
       expect_match(admin_page, "tab_admin")
       expect_match(admin_page, "mod_admin")
       expect_match(admin_page, "btn_start_tutorial")
+      pos_cod_adm <- regexpr('data-value="tab_codings"', admin_page, fixed = TRUE)[1]
+      pos_admin_adm <- regexpr('data-value="tab_admin"', admin_page, fixed = TRUE)[1]
+      expect_true(pos_cod_adm > 0L && pos_admin_adm > pos_cod_adm)
 
       # 8. On-demand Getting Started tutorial lifecycle (start, tab sync, language refresh, close)
       expect_false(tutorial_active())
@@ -190,35 +223,38 @@ test_that("coding_manager_server enforces authentication, inactive lockout, RBAC
 
 test_that("getting started tutorial builds role-aware bilingual tracks and offline spotlight assets", {
   # Verifies:
-  # 1) Admin track contains all 3 workflow parts (12 steps) across setup, coding, and admin tools
-  # 2) Standard coder track contains only Part 2 (4 steps) with zero admin tabs exposed
+  # 1) Admin track contains all 4 workflow parts (15 steps) starting on tab_license across setup, development, coding, and admin tools
+  # 2) Standard coder track contains 2 parts (6 steps: license + development + coding) with zero admin tabs exposed
   # 3) English and German localization produce distinct non-empty titles, bodies, and tips
   # 4) Bundled spotlight CSS/JS assets contain zero external CDN URLs
   admin_en <- CodingManageR:::build_tutorial_payload(role = "admin", lang = "en")
   expect_true(admin_en$is_admin)
-  expect_equal(admin_en$total_parts, 3L)
-  expect_length(admin_en$parts, 3L)
-  expect_length(admin_en$steps, 12L)
+  expect_equal(admin_en$total_parts, 4L)
+  expect_length(admin_en$parts, 4L)
+  expect_length(admin_en$steps, 15L)
+  expect_equal(admin_en$steps[[1]]$main_tab, "tab_license")
   admin_tabs <- vapply(admin_en$steps, function(s) s$main_tab, character(1))
-  expect_true(all(c("tab_admin", "tab_training", "tab_dashboard", "tab_codings") %in% admin_tabs))
+  expect_true(all(c("tab_license", "tab_admin", "tab_reliability_sessions", "tab_training", "tab_dashboard", "tab_codings") %in% admin_tabs))
 
   admin_de <- CodingManageR:::build_tutorial_payload(role = "admin", lang = "de", preserve_step = TRUE)
   expect_true(admin_de$preserve_step)
   expect_equal(admin_de$lang, "de")
-  expect_length(admin_de$steps, 12L)
+  expect_length(admin_de$steps, 15L)
   expect_false(identical(admin_en$steps[[1]]$title, admin_de$steps[[1]]$title))
   expect_true(all(vapply(admin_de$steps, function(s) nzchar(s$title) && nzchar(s$body) && nzchar(s$tip), logical(1))))
 
   coder_en <- CodingManageR:::build_tutorial_payload(role = "user", lang = "en")
   expect_false(coder_en$is_admin)
-  expect_equal(coder_en$total_parts, 1L)
-  expect_length(coder_en$steps, 4L)
+  expect_equal(coder_en$total_parts, 2L)
+  expect_length(coder_en$parts, 2L)
+  expect_length(coder_en$steps, 6L)
+  expect_equal(coder_en$steps[[1]]$main_tab, "tab_license")
   coder_tabs <- vapply(coder_en$steps, function(s) s$main_tab, character(1))
   expect_false("tab_admin" %in% coder_tabs)
-  expect_setequal(unique(coder_tabs), c("tab_dashboard", "tab_training", "tab_codings"))
+  expect_setequal(unique(coder_tabs), c("tab_license", "tab_reliability_sessions", "tab_dashboard", "tab_training", "tab_codings"))
 
   coder_de <- CodingManageR:::build_tutorial_payload(role = "user", lang = "de")
-  expect_length(coder_de$steps, 4L)
+  expect_length(coder_de$steps, 6L)
   expect_false(identical(coder_en$steps[[1]]$title, coder_de$steps[[1]]$title))
 
   assets_html <- ui_to_html(CodingManageR:::coding_manager_tutorial_assets())
@@ -705,6 +741,101 @@ test_that("login screen renders dynamic CodingManageR version under subtitle exc
   )
 })
 
+test_that("package exports only the three end-user launcher functions", {
+  # Verifies minimal public API surface: only run_app, run_app_local, and
+  # run_app_server are exported; internal UI/server/DB/module helpers remain
+  # accessible via the package namespace without cluttering user search paths.
+  exports <- sort(getNamespaceExports("CodingManageR"))
+  expect_setequal(exports, c("run_app", "run_app_local", "run_app_server"))
+  expect_length(exports, 3L)
 
+  internal_symbols <- c(
+    "coding_manager_ui",
+    "coding_manager_server",
+    "create_all_tables",
+    "seed_initial_data",
+    "get_db_pool",
+    "dashboardServer",
+    "reliabilitySessionsServer",
+    "schulungServer",
+    "kodierungenServer",
+    "adminServer",
+    "tr"
+  )
+  for (sym in internal_symbols) {
+    expect_false(sym %in% exports, info = paste("Expected internal symbol not exported:", sym))
+    expect_true(exists(sym, envir = asNamespace("CodingManageR"), inherits = FALSE),
+                info = paste("Expected internal symbol to exist in namespace:", sym))
+  }
+})
 
+test_that("License module renders verbatim untranslated English GPL-3 text in DE and EN and switches to Dashboard", {
+  lic_file <- CodingManageR:::find_gpl3_license_file()
+  expect_true(nzchar(lic_file) && file.exists(lic_file))
+
+  lic_html <- as.character(CodingManageR:::load_gpl3_license_html(lic_file))
+  expect_match(lic_html, '<h2 class="cm-license-h1">GNU General Public License</h2>', fixed = TRUE)
+  expect_match(lic_html, "Version 3, 29 June 2007", fixed = TRUE)
+  expect_match(lic_html, "http://fsf.org/", fixed = TRUE)
+  expect_match(lic_html, '<h3 class="cm-license-h2">Preamble</h3>', fixed = TRUE)
+  expect_match(lic_html, '<h3 class="cm-license-h2">TERMS AND CONDITIONS</h3>', fixed = TRUE)
+  expect_match(lic_html, '<h4 class="cm-license-h3">0. Definitions</h4>', fixed = TRUE)
+  expect_match(lic_html, '<h4 class="cm-license-h3">17. Interpretation of Sections 15 and 16</h4>', fixed = TRUE)
+  expect_match(lic_html, "<em>END OF TERMS AND CONDITIONS</em>", fixed = TRUE)
+  expect_match(lic_html, '<ul class="cm-license-list">', fixed = TRUE)
+
+  # Missing-file fallback returns a safe alert paragraph without crashing
+  missing_html <- as.character(CodingManageR:::load_gpl3_license_html(tempfile()))
+  expect_match(missing_html, "could not be located", fixed = TRUE)
+
+  # UI localizes header notice and button label, while keeping GPL-3 body strictly English
+  ui_de <- ui_to_html(CodingManageR:::licenseUI("mod_license", lang = "de"))
+  ui_en <- ui_to_html(CodingManageR:::licenseUI("mod_license", lang = "en"))
+
+  expect_match(ui_de, "Weiter zum Dashboard", fixed = TRUE)
+  expect_match(ui_en, "Continue to Dashboard", fixed = TRUE)
+  expect_match(ui_de, 'lang="en"', fixed = TRUE)
+  expect_match(ui_de, "The GNU General Public License is a free, copyleft license", fixed = TRUE)
+  expect_match(ui_en, "The GNU General Public License is a free, copyleft license", fixed = TRUE)
+  expect_match(ui_de, "THERE IS NO WARRANTY FOR THE PROGRAM", fixed = TRUE)
+  expect_match(ui_en, "THERE IS NO WARRANTY FOR THE PROGRAM", fixed = TRUE)
+
+  # Server handles top and bottom Continue-to-Dashboard buttons cleanly
+  expect_no_error(
+    shiny::testServer(
+      CodingManageR:::licenseServer,
+      args = list(parent_session = NULL),
+      {
+        session$setInputs(btn_continue_dashboard_top = 1L)
+        session$flushReact()
+        session$setInputs(btn_continue_dashboard_bottom = 1L)
+        session$flushReact()
+      }
+    )
+  )
+
+  # Re-login after navigating away resets active tab back to tab_license
+  db <- local_test_db(seeded = TRUE, empty = FALSE)
+  withr::local_options(list(CodingManageR.db_con = db$con))
+  shiny::testServer(
+    coding_manager_server,
+    {
+      session$setInputs(selected_ui_lang = "en", login_username = "user1", login_token = "token2026", btn_login = 1L)
+      session$flushReact()
+      first_login_html <- ui_to_html(output$page_content)
+      expect_match(first_login_html, 'data-value="tab_license"[^>]*class="[^"]*active|class="[^"]*active[^"]*"[^>]*data-value="tab_license"')
+      expect_match(first_login_html, "License")
+
+      # Simulate navigating to Dashboard, then logging out and logging in as admin
+      session$setInputs(main_nav_tabs = "tab_dashboard")
+      session$flushReact()
+      session$setInputs(btn_logout = 1L)
+      session$flushReact()
+      session$setInputs(login_username = "admin", login_token = "geheim123", btn_login = 2L)
+      session$flushReact()
+      relogin_html <- ui_to_html(output$page_content)
+      expect_match(relogin_html, 'data-value="tab_license"[^>]*class="[^"]*active|class="[^"]*active[^"]*"[^>]*data-value="tab_license"')
+    }
+  )
+})
 

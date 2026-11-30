@@ -1,3 +1,16 @@
+# This file is part of the R package "CodingManageR".
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>
+
 # Note: This file was generated with the assistance of AI.
 
 # ==============================================================================
@@ -34,7 +47,8 @@
 #' @return A logical scalar: `TRUE` if `con` is a `Pool` object, `FALSE` otherwise.
 #' @examples
 #' is_pool_connection(NULL)
-#' @export
+#' @keywords internal
+#' @noRd
 is_pool_connection <- function(con) {
   if (is.null(con)) return(FALSE)
   inherits(con, "Pool")
@@ -50,7 +64,8 @@ is_pool_connection <- function(con) {
 #' @return A logical scalar: `TRUE` for MySQL/MariaDB connections, `FALSE` otherwise.
 #' @examples
 #' is_mysql_connection(NULL)
-#' @export
+#' @keywords internal
+#' @noRd
 is_mysql_connection <- function(con) {
   if (is.null(con)) return(FALSE)
   if (is_pool_connection(con)) {
@@ -284,7 +299,8 @@ resolve_mysql_config <- function(config = NULL,
 #' pool_con <- get_db_pool(config = list(sqlite_path = ":memory:"))
 #' close_db_pool(pool_con)
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 get_db_pool <- function(config = NULL, fallback_to_sqlite = TRUE, force_pool = TRUE) {
   # 1. Resolve connection parameters from explicit config or environment/.Renviron
   force_sqlite <- isTRUE(config$force_sqlite)
@@ -481,7 +497,8 @@ get_db_pool <- function(config = NULL, fallback_to_sqlite = TRUE, force_pool = T
 #' con <- get_db_connection(config = list(sqlite_path = ":memory:"))
 #' close_db_connection(con)
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 get_db_connection <- function(config = NULL, fallback_to_sqlite = TRUE) {
   get_db_pool(config = config, fallback_to_sqlite = fallback_to_sqlite, force_pool = TRUE)
 }
@@ -499,7 +516,8 @@ get_db_connection <- function(config = NULL, fallback_to_sqlite = TRUE) {
 #' \dontrun{
 #' close_db_pool(pool_con)
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 close_db_pool <- function(con) {
   if (is.null(con)) return(invisible(NULL))
 
@@ -529,7 +547,8 @@ close_db_pool <- function(con) {
 #' \dontrun{
 #' close_db_connection(con)
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 close_db_connection <- function(con) {
   close_db_pool(con)
 }
@@ -553,7 +572,8 @@ close_db_connection <- function(con) {
 #'   DBI::dbExecute(tx_con, "SELECT 1")
 #' })
 #' }
-#' @export
+#' @keywords internal
+#' @noRd
 with_db_transaction <- function(con, expr) {
   if (is.null(con)) stop("[Transaction] Invalid database connection (NULL).")
 
