@@ -436,7 +436,7 @@ test_that("admins can identify and promote unanimous session cases to gold stand
   )
 
   # 6. Promoted gold standards (covering levels 0, 1, 2 on scale 3) are immediately usable in Coding Training!
-  pool_train <- generate_stratified_training_pool(con, kategorie_id = "3", target_count = 3L, max_scale_value = 2L)
+  pool_train <- generate_stratified_training_pool(con, scale_identifier = "3", target_count = 3L, max_scale_value = 2L)
   expect_equal(nrow(pool_train), 3L)
   expect_setequal(as.integer(pool_train$val_int), c(0L, 1L, 2L))
 })

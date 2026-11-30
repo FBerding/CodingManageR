@@ -247,7 +247,7 @@ test_that("export helpers sanitize BOM columns, map all 9 PKs, validate schemas,
     user_coding_source_permissions = "source_id",
     user_scale_permissions = "scale_id",
     reliability_sessions = "session_id",
-    reliability_session_items = "item_id",
+    reliability_session_items = "session_id",
     reliability_session_ratings = "session_rating_id",
     reliability_session_metrics = "session_id",
     reliability_session_pairwise = "pairwise_id"

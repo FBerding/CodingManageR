@@ -513,20 +513,23 @@ test_that("MySQL/MariaDB pool dialect detection works for legacy and pool >= 1.0
   expect_equal(get_db_random_function(legacy_pool_mysql), "RAND()")
 
   # Modern pool >= 1.0 stub without state$driver: must resolve via poolCheckout() and return connection
-  modern_pool_mysql <- structure(list(state = list()), class = "Pool")
-  returned_count <- 0L
-  testthat::local_mocked_bindings(
-    poolCheckout = function(pool) structure(list(), class = "MariaDBConnection"),
-    poolReturn = function(object) {
-      returned_count <<- returned_count + 1L
-      invisible(NULL)
-    },
-    .package = "pool"
-  )
-  expect_true(is_mysql_connection(modern_pool_mysql))
-  expect_true(is_mysql(modern_pool_mysql))
-  expect_equal(get_db_random_function(modern_pool_mysql), "RAND()")
-  expect_equal(returned_count, 3L)
+  # Scoped in local() so mocked pool bindings are restored before the real SQLite pool check below
+  local({
+    modern_pool_mysql <- structure(list(state = list()), class = "Pool")
+    returned_count <- 0L
+    testthat::local_mocked_bindings(
+      poolCheckout = function(pool) structure(list(), class = "MariaDBConnection"),
+      poolReturn = function(object) {
+        returned_count <<- returned_count + 1L
+        invisible(NULL)
+      },
+      .package = "pool"
+    )
+    expect_true(is_mysql_connection(modern_pool_mysql))
+    expect_true(is_mysql(modern_pool_mysql))
+    expect_equal(get_db_random_function(modern_pool_mysql), "RAND()")
+    expect_equal(returned_count, 3L)
+  })
 
   # Real SQLite pool must still classify as SQLite (FALSE / RANDOM())
   db_pool <- local_test_db(seeded = FALSE, use_pool = TRUE)

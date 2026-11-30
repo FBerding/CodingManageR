@@ -17,7 +17,7 @@
 # LICENSE VIEW MODULE (INTERNAL)
 # ==============================================================================
 # Displays the verbatim, untranslated English GNU General Public License v3
-# text bundled in inst/license/LICENSE_GPL3.md inside a clean, readable card
+# text bundled in inst/legal/LICENSE_GPL3.md inside a clean, readable card
 # with a localized GPL-3 header bar and Continue-to-Dashboard controls.
 # ==============================================================================
 
@@ -25,7 +25,7 @@
 
 #' Locate the Bundled English GPL-3 License Markdown File
 #'
-#' Resolves the installed package asset `inst/license/LICENSE_GPL3.md` via
+#' Resolves the installed package asset `inst/legal/LICENSE_GPL3.md` via
 #' `system.file()`, falling back to local source/development paths when running
 #' directly from a source checkout.
 #'
@@ -33,15 +33,15 @@
 #' @keywords internal
 #' @noRd
 find_gpl3_license_file <- function() {
-  pkg_path <- system.file("license", "LICENSE_GPL3.md", package = "CodingManageR")
+  pkg_path <- system.file("legal", "LICENSE_GPL3.md", package = "CodingManageR")
   if (nzchar(pkg_path) && file.exists(pkg_path)) {
     return(pkg_path)
   }
 
   candidates <- c(
-    file.path("inst", "license", "LICENSE_GPL3.md"),
+    file.path("inst", "legal", "LICENSE_GPL3.md"),
     file.path("public", "assets", "aistudio", "LICENSE_GPL3_4682d36f.md"),
-    file.path("..", "..", "inst", "license", "LICENSE_GPL3.md")
+    file.path("..", "..", "inst", "legal", "LICENSE_GPL3.md")
   )
   for (cand in candidates) {
     if (file.exists(cand)) {

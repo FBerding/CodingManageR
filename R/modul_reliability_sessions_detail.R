@@ -17,6 +17,17 @@
 # DEVELOPMENT MODULE: DETAIL & METRICS VIEW (modul_reliability_sessions_detail.R)
 # ==============================================================================
 
+#' Render a Compact Reliability Summary Metric Tile
+#' @keywords internal
+#' @noRd
+rel_sessions_metric_tile_ui <- function(label, value_txt, bg_class = "bg-light text-dark border") {
+  div(
+    class = paste("rounded p-2 text-center h-100", bg_class),
+    div(class = "small text-muted", label),
+    div(class = "fw-bold fs-5 font-monospace", as.character(value_txt))
+  )
+}
+
 #' Build Detail, Reliability Metrics, Pairwise Comparison & Matrix UI
 #' @keywords internal
 rel_sessions_build_detail_ui <- function(lang, ctx) {
@@ -154,11 +165,11 @@ rel_sessions_build_detail_ui <- function(lang, ctx) {
         ),
         div(
           class = "row g-2 mb-3",
-          div(class = "col-6 col-md", render_metric_badge_ui(tr("rel_sessions.m_agreement_pct", lang), rel_sessions_fmt_metric_val(m$agreement_pct, is_pct = TRUE), bg_class = "bg-light text-dark border")),
-          div(class = "col-6 col-md", render_metric_badge_ui("Krippendorff \u03b1 (ord)", rel_sessions_fmt_metric_val(m$alpha_ordinal), bg_class = paste("border", classify_reliability_magnitude(m$alpha_ordinal, lang)$css_class))),
-          div(class = "col-6 col-md", render_metric_badge_ui("Fleiss \u03ba", rel_sessions_fmt_metric_val(m$fleiss_kappa), bg_class = paste("border", classify_reliability_magnitude(m$fleiss_kappa, lang)$css_class))),
-          div(class = "col-6 col-md", render_metric_badge_ui("Gwet AC2", rel_sessions_fmt_metric_val(m$gwet_ac2_quadratic), bg_class = paste("border", classify_reliability_magnitude(m$gwet_ac2_quadratic, lang)$css_class))),
-          div(class = "col-6 col-md", render_metric_badge_ui("Iota2 (\u00d8)", rel_sessions_fmt_metric_val(m$avg_iota2), bg_class = paste("border", classify_reliability_magnitude(m$avg_iota2, lang)$css_class)))
+          div(class = "col-6 col-md", rel_sessions_metric_tile_ui(tr("rel_sessions.m_agreement_pct", lang), rel_sessions_fmt_metric_val(m$agreement_pct, is_pct = TRUE), bg_class = "bg-light text-dark border")),
+          div(class = "col-6 col-md", rel_sessions_metric_tile_ui("Krippendorff \u03b1 (ord)", rel_sessions_fmt_metric_val(m$alpha_ordinal), bg_class = paste("border", classify_reliability_magnitude(m$alpha_ordinal, lang)$css_class))),
+          div(class = "col-6 col-md", rel_sessions_metric_tile_ui("Fleiss \u03ba", rel_sessions_fmt_metric_val(m$fleiss_kappa), bg_class = paste("border", classify_reliability_magnitude(m$fleiss_kappa, lang)$css_class))),
+          div(class = "col-6 col-md", rel_sessions_metric_tile_ui("Gwet AC2", rel_sessions_fmt_metric_val(m$gwet_ac2_quadratic), bg_class = paste("border", classify_reliability_magnitude(m$gwet_ac2_quadratic, lang)$css_class))),
+          div(class = "col-6 col-md", rel_sessions_metric_tile_ui("Iota2 (\u00d8)", rel_sessions_fmt_metric_val(m$avg_iota2), bg_class = paste("border", classify_reliability_magnitude(m$avg_iota2, lang)$css_class)))
         ),
         div(
           class = "table-responsive",

@@ -23,7 +23,7 @@ rel_sessions_fmt_metric_val <- function(val, is_pct = FALSE) {
   if (is.null(val) || length(val) == 0L || is.na(val) || !is.finite(as.numeric(val))) {
     return("\u2014")
   }
-  format_metric_display(as.numeric(val), is_pct = is_pct)
+  format_metric_display(as.numeric(val), is_percentage = is_pct)
 }
 
 #' Render a Compact Reliability Metric Badge Pill
