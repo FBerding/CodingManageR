@@ -27,18 +27,18 @@ run_app(
 
 - config:
 
-  Optional named list of database configuration parameters passed to
-  [`get_db_pool()`](https://fberding.github.io/CodingManageR/reference/get_db_pool.md).
+  Optional named list of database connection configuration parameters
+  (`host`, `port`, `user`, `password`, `dbname`, `sqlite_path`,
+  `minSize`, `maxSize`, `idleTimeout`).
 
 - empty:
 
-  Logical passed to
-  [`seed_initial_data()`](https://fberding.github.io/CodingManageR/reference/seed_initial_data.md)
-  when initializing a fresh database. Defaults to `TRUE` (creates only
-  the default `admin` and `historic_user` accounts). When `FALSE`,
-  demonstration data is only inserted into a brand-new, empty database;
-  existing SQLite files or databases that already contain rows are left
-  untouched and trigger a warning.
+  Logical controlling whether a brand-new database starts with only
+  minimal accounts (`TRUE`, default: creates only the default `admin`
+  and `historic_user` accounts) or demonstration sample data (`FALSE`).
+  When `FALSE`, demonstration data is only inserted into a brand-new,
+  empty database; existing SQLite files or databases that already
+  contain rows are left untouched and trigger a warning.
 
 - max_upload_size_gb:
 

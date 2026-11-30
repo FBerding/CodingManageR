@@ -39,7 +39,7 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-guides">
 <li><h6 class="dropdown-header" data-toc-skip>English</h6></li>
     <li><a class="dropdown-item" href="../articles/CodingManageR.html">Installing and Launching CodingManageR</a></li>
-    <li><a class="dropdown-item" href="../articles/introduction.html">Introduction to CodingManageR (3-Part Workflow)</a></li>
+    <li><a class="dropdown-item" href="../articles/introduction.html">Introduction to CodingManageR (4-Part Workflow)</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Deutsch</h6></li>
     <li><a class="dropdown-item" href="../articles/CodingManageR-de.html">Installation und Start von CodingManageR (Deutsch)</a></li>
@@ -100,7 +100,7 @@ durchzuführen. Nach dem Start der Anwendung sind keine
 R-Programmierkenntnisse mehr nötig: Projekte werden per Mausklick
 eingerichtet, Kodiererinnen und Kodierer strukturiert geschult und
 Bewertungen systematisch erfasst.</p>
-<p>Diese Einführung folgt den drei zentralen Phasen eines
+<p>Diese Einführung folgt den vier zentralen Phasen eines
 Kodierprojekts:</p>
 <table class="table">
 <colgroup>
@@ -123,17 +123,25 @@ anlegen</td>
 <td align="left">Projektleitung / Administration</td>
 </tr>
 <tr class="even">
-<td align="left"><strong>Teil 2: Der Kodierprozess (Abschnitt
+<td align="left"><strong>Teil 2: Kategorien-Entwicklung (Abschnitt
 4)</strong></td>
-<td align="left">
-<strong>Neue Benutzer</strong> anlegen,
-<strong>Kodierschulung</strong> absolvieren und
-<strong>Feldkodierungen</strong> erfassen</td>
+<td align="left">Reliabilitäts-Sessions ohne Vorab-Goldstandard anlegen,
+gemeinsam blind kodieren, Reliabilitätswerte prüfen und einstimmige
+Fälle als Goldstandard übernehmen</td>
 <td align="left">Projektleitung &amp; Kodierende</td>
 </tr>
 <tr class="odd">
-<td align="left"><strong>Teil 3: Weitere Admin-Optionen (Abschnitt
+<td align="left"><strong>Teil 3: Der Kodierprozess (Abschnitt
 5)</strong></td>
+<td align="left">
+<strong>Neue Benutzer</strong> anlegen, <strong>2.
+Schulung</strong> absolvieren und Feldkodierungen in <strong>3.
+Kodierung</strong> erfassen</td>
+<td align="left">Projektleitung &amp; Kodierende</td>
+</tr>
+<tr class="even">
+<td align="left"><strong>Teil 4: Weitere Admin-Optionen (Abschnitt
+6)</strong></td>
 <td align="left">Team-Qualität prüfen, Kodierungen korrigieren, Daten
 exportieren, CSV-Dateien hochladen und Datenbank prüfen</td>
 <td align="left">Projektleitung / Administration</td>
@@ -165,7 +173,7 @@ wurden mit Hilfe von KI erstellt.</p>
 <h3 id="zentrale-begriffe-kurz-erklärt">2.1 Zentrale Begriffe kurz erklärt<a class="anchor" aria-label="anchor" href="#zentrale-begriffe-kurz-erkl%C3%A4rt"></a>
 </h3>
 <p>Wenn Sie neu in der qualitativen Textkodierung sind, helfen diese
-sechs Begriffe bei der Orientierung in der Anwendung:</p>
+sieben Begriffe bei der Orientierung in der Anwendung:</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -205,22 +213,33 @@ Expertenkonsens oder einem publizierten Benchmark-Datensatz.</td>
 </tr>
 <tr class="even">
 <td align="left">
+<strong>Reliabilitäts-Session / Entwicklung</strong>
+(<code>1. Entwicklung</code>)</td>
+<td align="left">Eine strukturierte Prüfsitzung für neue oder
+überarbeitete Kategorien <strong>ohne vorherige Kodierungen oder
+Goldstandards</strong>. Alle teilnehmenden Personen bewerten unabhängig
+(blind) exakt dieselbe Stichprobe an Falltexten, um die Qualität des
+Kategoriensystems zu messen und einstimmige Fälle anschließend als
+Goldstandard zu übernehmen.</td>
+</tr>
+<tr class="odd">
+<td align="left">
 <strong>Goldstandard</strong> (Referenzfall)</td>
 <td align="left">Ein Falltext mit abgestimmter Referenzbewertung.
 Zusammen mit weiteren bereits kodierten Fällen einer Kategorie dienen
 diese Referenzfälle als Übungsgrundlage zur Prüfung der
-Urteilsübereinstimmung in der Schulung.</td>
-</tr>
-<tr class="odd">
-<td align="left"><strong>Intercoder-Reliabilität</strong></td>
-<td align="left">Ein statistisches Maß für die Übereinstimmung zwischen
-Beurteilenden (kann zwei oder mehr Kodierende umfassen). In der
-Kodierschulung von CodingManageR wird die Reliabilität nicht
-ausschließlich anhand expliziter <code>gold_standard</code>-Einträge
-berechnet, sondern über <strong>alle bereits kodierten Referenzfälle
-einer Kategorie</strong>.</td>
+Urteilsübereinstimmung in <strong>2. Schulung</strong>.</td>
 </tr>
 <tr class="even">
+<td align="left"><strong>Intercoder-Reliabilität</strong></td>
+<td align="left">Ein statistisches Maß für die Übereinstimmung zwischen
+Beurteilenden (kann zwei oder mehr Kodierende umfassen). In <strong>1.
+Entwicklung</strong> misst sie die Konsistenz neuer Kategorien zwischen
+mehreren Personen; in <strong>2. Schulung</strong> wird sie über
+<strong>alle bereits kodierten Referenzfälle einer Kategorie</strong>
+berechnet.</td>
+</tr>
+<tr class="odd">
 <td align="left"><strong>Zugangs-Token</strong></td>
 <td align="left">Das persönliche Passwort, das zusammen mit dem
 Benutzernamen bei der Anmeldung eingegeben wird.</td>
@@ -273,11 +292,15 @@ Schritt-für-Schritt-Tour direkt in der App zu starten:</p>
 <ul>
 <li>
 <strong>Rollenabhängige Pfade:</strong> Administratorinnen und
-Administratoren erhalten eine <strong>3-teilige Tour mit 12
-Schritten</strong>, die genau den Teilen 1, 2 und 3 dieser Vignette
-entspricht. Reguläre Kodiererinnen und Kodierer erhalten eine kompakte
-<strong>4-Schritte-Tour</strong> für <strong>Teil 2</strong> (Schulung,
-Dashboard und Feldkodierung).</li>
+Administratoren erhalten eine <strong>4-teilige Tour mit 15
+Schritten</strong>, die auf dem Reiter <strong>Lizenz</strong> beginnt
+und genau den Teilen 1, 2, 3 und 4 dieser Vignette entspricht (Lizenz
+&amp; Einrichtung, Kategorien-Entwicklung, Kodierprozess und
+Admin-Werkzeuge). Reguläre Kodiererinnen und Kodierer erhalten eine
+<strong>2-teilige Tour mit 6 Schritten</strong> für
+<strong>Lizenz</strong>, <strong>1. Entwicklung</strong> sowie den
+anschließenden Kodierprozess (<strong>Dashboard</strong>, <strong>2.
+Schulung</strong> und <strong>3. Kodierung</strong>).</li>
 <li>
 <strong>Automatische Navigation:</strong> Beim Klick auf „Weiter“
 oder „Zurück“ hebt die Tour das jeweilige Bedienelement mit einem kurzen
@@ -314,7 +337,12 @@ Standard-Zugangsdaten ein:
 </li>
 </ul>
 </li>
-<li>Klicken Sie auf <strong>Einloggen</strong>.</li>
+<li>Klicken Sie auf <strong>Einloggen</strong>. Unmittelbar nach dem
+Login öffnet sich ganz links der Reiter <strong>Lizenz</strong> mit dem
+unveränderten englischen Originalwortlaut der GNU General Public License
+Version 3 (GPL-3). Über die Schaltfläche <strong>Weiter zum
+Dashboard</strong> (oder direkt über die obere Navigationsleiste)
+wechseln Sie anschließend in die Arbeitsbereiche.</li>
 <li>Öffnen Sie in der oberen Navigationsleiste den Reiter
 <strong>Admin-Bereich</strong>. Sie befinden sich direkt im ersten
 Untertab <strong>Benutzerverwaltung</strong>.</li>
@@ -372,7 +400,7 @@ Falltexten (siehe Abschnitt 3.4.1).</li>
 <blockquote>
 <p><strong>Viele Quellen bereits in einer Tabelle vorhanden?</strong>
 Sie können sämtliche Quellen auch gesammelt per CSV-Vorlage importieren
-(siehe Abschnitt 5.4).</p>
+(siehe Abschnitt 6.4).</p>
 </blockquote>
 <div class="figure">
 <img src="figures-de/06-admin-sources.png" class="r-plt" alt="Admin-Bereich Untertab Quellenverwaltung mit Liste wissenschaftlicher Quellen, Kurzreferenzen, vollstaendigen Zitationen, Lizenz-Badges und Bearbeitungsschaltflaechen." width="100%"><p class="caption">
@@ -499,9 +527,9 @@ Suchfunktion, Paginierung und individueller Quellenzuordnung.
 </div>
 </div>
 <div class="section level4">
-<h4 id="referenzfälle-für-die-kodierschulung-vorbereiten">3.4.3 Referenzfälle für die Kodierschulung vorbereiten<a class="anchor" aria-label="anchor" href="#referenzf%C3%A4lle-f%C3%BCr-die-kodierschulung-vorbereiten"></a>
+<h4 id="referenzfälle-für-die-schulung-vorbereiten">3.4.3 Referenzfälle für die Schulung vorbereiten<a class="anchor" aria-label="anchor" href="#referenzf%C3%A4lle-f%C3%BCr-die-schulung-vorbereiten"></a>
 </h4>
-<p>Für <strong>1. Kodierschulung</strong> benötigt die Datenbank bereits
+<p>Für <strong>2. Schulung</strong> benötigt die Datenbank bereits
 kodierte Referenzfälle in der jeweiligen Kategorie — dazu zählen sowohl
 explizite <strong>Goldstandards</strong>
 (<code>typ = gold_standard</code>) als auch abgeschlossene
@@ -509,14 +537,20 @@ Feldkodierungen (<code>typ = kodierung</code>). Stellen Sie idealerweise
 sicher, dass für jede Skalenstufe von <code>0</code> bis
 <code>max_value</code> mindestens ein kodierter Referenzfall
 vorliegt.</p>
-<p>Dafür gibt es zwei einfache Wege:</p>
+<p>Dafür gibt es drei einfache Wege:</p>
 <ul>
 <li>
-<strong>Option A (direkt in der App):</strong> Melden Sie sich als
-<code>admin</code> an, öffnen Sie <strong>2. Kodierungen</strong> und
+<strong>Option A (über „1. Entwicklung“ — empfohlen bei neuen
+Kategorien):</strong> Prüfen Sie neue Kategorien zuerst gemeinsam in
+einer Reliabilitäts-Session unter <strong>1. Entwicklung</strong> und
+übernehmen Sie alle zu 100 % übereinstimmend kodierten Fälle per
+Admin-Klick direkt als Goldstandard (siehe Abschnitt 4.4).</li>
+<li>
+<strong>Option B (direkt in der App):</strong> Melden Sie sich als
+<code>admin</code> an, öffnen Sie <strong>3. Kodierung</strong> und
 bewerten Sie selbst ein Startpaket an Beispieltexten.</li>
 <li>
-<strong>Option B (CSV-Upload):</strong> Laden Sie unter
+<strong>Option C (CSV-Upload):</strong> Laden Sie unter
 <strong>Daten &amp; Import/Export</strong> die CSV-Vorlage für
 <strong>Bewertungen &amp; Goldstandard
 (<code>user_ratings</code>)</strong> herunter, tragen Sie Ihre
@@ -527,7 +561,8 @@ und laden Sie die Datei hoch.</li>
 </div>
 </div>
 <div class="section level3">
-<h3 id="checkliste-teil-1-bereit-für-das-team">3.5 Checkliste Teil 1 — Bereit für das Team?<a class="anchor" aria-label="anchor" href="#checkliste-teil-1-bereit-f%C3%BCr-das-team"></a>
+<h3 id="checkliste-teil-1-bereit-für-die-entwicklung-und-das-team">3.5 Checkliste Teil 1 — Bereit für die Entwicklung und das
+Team?<a class="anchor" aria-label="anchor" href="#checkliste-teil-1-bereit-f%C3%BCr-die-entwicklung-und-das-team"></a>
 </h3>
 <ul class="task-list">
 <li><label><input type="checkbox">Standardpasswort des
@@ -542,34 +577,209 @@ mit klaren Beschreibungen für alle Stufen <code>0</code> bis
 <li><label><input type="checkbox"><strong>Falltexte</strong> mit
 gültigen <code>source_id</code>-Werten hochgeladen und ihren Quellen
 zugeordnet.</label></li>
-<li><label><input type="checkbox">Bereits kodierte Referenzfälle oder
-Goldstandards für alle Schulungsskalen hinterlegt.</label></li>
+<li><label><input type="checkbox">Optional (falls keine
+Reliabilitäts-Session in Teil 2 vorausgeht): Bereits kodierte
+Referenzfälle oder Goldstandards für alle Schulungsskalen
+hinterlegt.</label></li>
 </ul>
 <hr>
 </div>
 </div>
 <div class="section level2">
-<h2 id="teil-2-der-kodierprozess">4 Teil 2: Der Kodierprozess<a class="anchor" aria-label="anchor" href="#teil-2-der-kodierprozess"></a>
+<h2 id="teil-2-kategorien-entwicklung-1--entwicklung">4 Teil 2: Kategorien-Entwicklung („1. Entwicklung“)<a class="anchor" aria-label="anchor" href="#teil-2-kategorien-entwicklung-1--entwicklung"></a>
 </h2>
-<p>Die Projekteinrichtung ist abgeschlossen. Im nächsten Schritt legen
-Sie Benutzerkonten für Ihr Team an, lassen die Kodierenden in der
-<strong>Kodierschulung</strong> üben und starten die
-<strong>Feldkodierung</strong>.</p>
+<p>Bevor ein neues Kategoriensystem in der Schulung oder in der großen
+Feldkodierung eingesetzt wird, sollte überprüft werden, ob verschiedene
+Personen die Stufenbeschreibungen konsistent anwenden können. Genau
+dafür dient der Arbeitsbereich <strong>1. Entwicklung</strong>. Er setzt
+<strong>weder vorhandene Kodierungen noch vorab definierte Goldstandards
+voraus</strong>.</p>
 <div class="section level3">
-<h3 id="schritt-1-neue-benutzer-anlegen-und-rechte-freischalten-benutzerverwaltung">4.1 Schritt 1: Neue Benutzer anlegen und Rechte freischalten
+<h3 id="ziel-und-arbeitsweise-sqlite-vs--mysqlmariadb">4.1 Ziel und Arbeitsweise (SQLite vs. MySQL/MariaDB)<a class="anchor" aria-label="anchor" href="#ziel-und-arbeitsweise-sqlite-vs--mysqlmariadb"></a>
+</h3>
+<p>In <strong>1. Entwicklung</strong> legen Sie strukturierte
+<strong>Reliabilitäts-Sessions</strong> an, in denen mehrere Personen
+unabhängig voneinander exakt dieselbe Stichprobe an Falltexten auf einer
+gewählten Skala bewerten:</p>
+<ul>
+<li>
+<strong>Lokaler Modus (SQLite):</strong> Kodiererinnen und Kodierer
+melden sich an demselben Rechner <strong>nacheinander</strong> mit ihrem
+jeweils eigenen Benutzerkonto an und bewerten dieselbe Session.</li>
+<li>
+<strong>Server-Modus (MySQL/MariaDB):</strong> Mehrere Kodierende
+können <strong>gleichzeitig (parallel)</strong> über den Webbrowser an
+derselben Session arbeiten.</li>
+<li>
+<strong>Verantwortlichkeiten:</strong> Alle angemeldeten
+Benutzerkonten dürfen neue Reliabilitäts-Sessions anlegen und an offenen
+Sessions teilnehmen. Administratorinnen und Administratoren können
+zusätzlich alle Sessions projektweit verwalten, schließen, löschen sowie
+übereinstimmende Fälle als Goldstandard übernehmen.</li>
+</ul>
+</div>
+<div class="section level3">
+<h3 id="eine-reliabilitäts-session-anlegen">4.2 Eine Reliabilitäts-Session anlegen<a class="anchor" aria-label="anchor" href="#eine-reliabilit%C3%A4ts-session-anlegen"></a>
+</h3>
+<ol style="list-style-type: decimal">
+<li>Öffnen Sie in der oberen Navigationsleiste den Reiter <strong>1.
+Entwicklung</strong> (direkt rechts neben dem
+<strong>Dashboard</strong>).</li>
+<li>Klicken Sie auf <strong>Neue Session anlegen</strong> und legen Sie
+folgende Parameter fest:
+<ul>
+<li>
+<strong>Session-Titel:</strong> Eindeutiger Name für den
+Entwicklungsdurchlauf (z. B.
+<code>KogAkt – Pilotierung Runde 1</code>).</li>
+<li>
+<strong>Kodierdimension / Skala:</strong> Die zu prüfende Skala aus
+der <strong>Skalenverwaltung</strong>.</li>
+<li>
+<strong>Textauswahl / Quelle:</strong> Wählen Sie entweder
+<strong>Alle freigegebenen Quellen</strong> oder gezielt eine einzelne
+<strong>Textquelle</strong>.</li>
+<li>
+<strong>Anzahl Falltexte
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>):</strong>
+Bestimmen Sie, wie viele Falltexte zufällig in die Session aufgenommen
+werden sollen. Der Live-Zähler zeigt an, wie viele Texte maximal im
+gewählten Pool verfügbar sind.</li>
+</ul>
+</li>
+<li>Speichern Sie die Session. Die zufällig gezogene Liste an Falltexten
+wird fest mit der Session verknüpft — so ist garantiert, dass
+<strong>alle teilnehmenden Personen immer genau die gleichen Falltexte
+bewerten</strong>.</li>
+</ol>
+</div>
+<div class="section level3">
+<h3 id="unabhängige-blind-kodierung-übersicht-und-reliabilitätswerte">4.3 Unabhängige Blind-Kodierung, Übersicht und
+Reliabilitätswerte<a class="anchor" aria-label="anchor" href="#unabh%C3%A4ngige-blind-kodierung-%C3%BCbersicht-und-reliabilit%C3%A4tswerte"></a>
+</h3>
+<p>Jede angelegte Session erscheint dauerhaft in der
+<strong>Session-Übersicht</strong> unter <strong>1. Entwicklung</strong>
+mit ihrem aktuellen Status (<code>Offen</code> oder
+<code>Abgeschlossen</code>), der Anzahl teilnehmender Kodierender sowie
+den zuletzt berechneten Reliabilitätswerten und lässt sich dort
+jederzeit erneut öffnen:</p>
+<ol style="list-style-type: decimal">
+<li>
+<strong>Blind kodieren:</strong> Klicken Sie bei einer offenen
+Session auf <strong>Kodieren</strong> bzw. <strong>Details
+öffnen</strong>. Während Sie die Texte der Session nacheinander
+bewerten, sind Bewertungen anderer Personen vollständig verborgen
+(<strong>Blind-Kodierung</strong>). Alle Session-Bewertungen werden
+strikt getrennt von regulären Feldkodierungen gespeichert.</li>
+<li>
+<strong>Strenge Anzeige-Regel bei weniger als zwei
+Kodierenden:</strong> Solange erst <strong>eine</strong> Person
+Bewertungen in der Session abgegeben hat, werden <strong>bewusst keine
+Reliabilitätswerte angezeigt</strong> (stattdessen erscheint ein klarer
+Hinweis).</li>
+<li>
+<strong>Automatische Mehr-Rater- und Paarvergleichs-Metriken ab zwei
+Kodierenden:</strong> Sobald <strong>mindestens zwei Kodierende</strong>
+Texte derselben Session bewertet haben, berechnet und speichert die
+Anwendung automatisch sowohl <strong>Mehr-Rater-Kennzahlen</strong> (z.
+B. Krippendorffs Alpha, Fleiss’ Kappa, mittlere paarweise
+Übereinstimmung und ordinal gewichtete Kennzahlen) als auch eine
+<strong>paarweise Vergleichstabelle</strong> für jedes
+Kodierer-Paar.</li>
+<li>
+<strong>Vollständiger CSV-Export:</strong> Sobald die
+Blind-Kodierung abgeschlossen ist (oder bei Admin-Zugriff), können die
+vollständige Bewertungsmatrix inklusive vollständiger Falltexte und
+Quellenangaben sowie die gespeicherten Reliabilitätswerte als CSV-Datei
+exportiert werden.</li>
+</ol>
+</div>
+<div class="section level3">
+<h3 id="übereinstimmende-fälle-als-goldstandard-übernehmen-nur-administration">4.4 Übereinstimmende Fälle als Goldstandard übernehmen (nur
+Administration)<a class="anchor" aria-label="anchor" href="#%C3%BCbereinstimmende-f%C3%A4lle-als-goldstandard-%C3%BCbernehmen-nur-administration"></a>
+</h3>
+<p>Zeigt eine Reliabilitäts-Session für einzelne Falltexte volle
+Einigkeit im Team, lassen sich diese Fälle direkt als Referenzbasis für
+<strong>2. Schulung</strong> übernehmen:</p>
+<ol style="list-style-type: decimal">
+<li>Melden Sie sich als <strong>Administrator</strong> an und öffnen Sie
+in <strong>1. Entwicklung</strong> die Detailansicht der gewünschten
+Session.</li>
+<li>Klicken Sie auf <strong>Übereinstimmende Fälle als Goldstandard
+übernehmen</strong>.</li>
+<li>Die Anwendung identifiziert automatisch alle Falltexte der Session
+mit <strong>100 % Einigkeit bei mindestens 2 Kodierenden je
+Text</strong> und öffnet einen <strong>Vorschau- und
+Bestätigungsdialog</strong>.</li>
+<li>Prüfen Sie in der Vorschautabelle die erkannten Kandidaten (Text-ID,
+Textauszug, übereinstimmender Zielwert, Anzahl Kodierender). Falls für
+einzelne Texte und diese Skala bereits ein Goldstandard in
+<code>user_ratings</code> existiert, markiert der Dialog diese Fälle als
+Konflikt und lässt Sie explizit wählen zwischen:
+<ul>
+<li>
+<strong>Bestehende Goldstandards überspringen</strong> (nur neue
+Fälle anlegen), oder</li>
+<li>
+<strong>Bestehende Goldstandards überschreiben</strong> (vorhandene
+Referenzwerte aktualisieren).</li>
+</ul>
+</li>
+<li>Bestätigen Sie die Übernahme. Die ausgewählten Fälle werden unter
+dem kanonischen Systemkonto <code>gold_standard</code> gespeichert,
+während die ursprünglichen Session-Daten als unveränderliches
+Prüfprotokoll erhalten bleiben. Die neuen Goldstandards stehen
+unmittelbar in <strong>2. Schulung</strong> bereit.</li>
+</ol>
+</div>
+<div class="section level3">
+<h3 id="checkliste-teil-2-kategorien-bereit-für-die-schulung">4.5 Checkliste Teil 2 — Kategorien bereit für die Schulung?<a class="anchor" aria-label="anchor" href="#checkliste-teil-2-kategorien-bereit-f%C3%BCr-die-schulung"></a>
+</h3>
+<ul class="task-list">
+<li><label><input type="checkbox">Mindestens eine
+Reliabilitäts-Session unter <strong>1. Entwicklung</strong> angelegt
+(Skala, Textquelle(n) und Textanzahl
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+festgelegt).</label></li>
+<li><label><input type="checkbox">Dieselbe Session von mindestens zwei
+Kodierenden unabhängig (blind) bewertet.</label></li>
+<li><label><input type="checkbox">Mehr-Rater-Metriken und paarweise
+Kodierer-Vergleiche geprüft (bei niedriger Übereinstimmung
+Stufenbeschreibungen in <strong>Admin-Bereich -&gt;
+Skalenverwaltung</strong> nachschärfen und eine neue Session
+anlegen).</label></li>
+<li><label><input type="checkbox">Einstimmig kodierte Fälle (100 %
+Einigkeit, mindestens 2 Kodierende) als Goldstandard für <strong>2.
+Schulung</strong> übernommen.</label></li>
+</ul>
+<hr>
+</div>
+</div>
+<div class="section level2">
+<h2 id="teil-3-der-kodierprozess">5 Teil 3: Der Kodierprozess<a class="anchor" aria-label="anchor" href="#teil-3-der-kodierprozess"></a>
+</h2>
+<p>Die Projekteinrichtung und Kategorien-Entwicklung sind abgeschlossen.
+Im nächsten Schritt legen Sie Benutzerkonten für Ihr Team an, lassen die
+Kodierenden in <strong>2. Schulung</strong> üben und starten die
+Feldkodierung in <strong>3. Kodierung</strong>.</p>
+<div class="section level3">
+<h3 id="schritt-1-neue-benutzer-anlegen-und-rechte-freischalten-benutzerverwaltung">5.1 Schritt 1: Neue Benutzer anlegen und Rechte freischalten
 („Benutzerverwaltung“)<a class="anchor" aria-label="anchor" href="#schritt-1-neue-benutzer-anlegen-und-rechte-freischalten-benutzerverwaltung"></a>
 </h3>
 <p>CodingManageR unterscheidet zwei Benutzerrollen:</p>
 <ul>
 <li>
 <strong>Kodierer / User (<code>user</code>)</strong>: Sieht
-<strong>Dashboard</strong>, <strong>1. Kodierschulung</strong> und
-<strong>2. Kodierungen</strong>. In der Feldkodierung stehen
-ausschließlich jene Skalen, Textquellen und Kodierungsquellen zur
-Verfügung, die von der Administration freigeschaltet wurden.</li>
+<strong>Dashboard</strong>, <strong>1. Entwicklung</strong>, <strong>2.
+Schulung</strong> und <strong>3. Kodierung</strong>. In <strong>3.
+Kodierung</strong> (sowie bei der Quellenauswahl in <strong>1.
+Entwicklung</strong>) stehen ausschließlich jene Skalen, Textquellen und
+Kodierungsquellen zur Verfügung, die von der Administration
+freigeschaltet wurden.</li>
 <li>
 <strong>Administrator (<code>admin</code>)</strong>: Besitzt
-Vollzugriff auf alle Skalen, alle Quellen sowie den gesamten
+Vollzugriff auf alle Skalen, alle Quellen, sämtliche Sessions in
+<strong>1. Entwicklung</strong> sowie den gesamten
 <strong>Admin-Bereich</strong>.</li>
 </ul>
 <p>So legen Sie eine neue kodierende Person an:</p>
@@ -587,8 +797,9 @@ Zugangs-Token sicher mit der kodierenden Person.</li>
 <li>Suchen Sie das neue Konto in der Tabelle und legen Sie über die
 Schaltflächen <strong>Quellen</strong> und <strong>Skalen</strong> fest:
 <ul>
-<li>Welche <strong>Kodierskalen</strong> die Person im Modul <strong>2.
-Kodierungen</strong> bewerten darf.</li>
+<li>Welche <strong>Kodierskalen</strong> die Person im Modul <strong>3.
+Kodierung</strong> (und bei neuen Sessions in <strong>1.
+Entwicklung</strong>) bewerten darf.</li>
 <li>Aus welchen <strong>Textquellen</strong> (Text-Pools) Falltexte
 geladen werden dürfen.</li>
 <li>Unter welchen <strong>Kodierungsquellen</strong> (Protokollen) die
@@ -611,19 +822,20 @@ Skalen-/Quellenberechtigungen.
 </div>
 </div>
 <div class="section level3">
-<h3 id="schritt-2-in-der-kodierschulung-üben-und-das-dashboard-auswerten">4.2 Schritt 2: In der Kodierschulung üben und das Dashboard
-auswerten<a class="anchor" aria-label="anchor" href="#schritt-2-in-der-kodierschulung-%C3%BCben-und-das-dashboard-auswerten"></a>
+<h3 id="schritt-2-in-2--schulung-üben-und-das-dashboard-auswerten">5.2 Schritt 2: In „2. Schulung“ üben und das Dashboard
+auswerten<a class="anchor" aria-label="anchor" href="#schritt-2-in-2--schulung-%C3%BCben-und-das-dashboard-auswerten"></a>
 </h3>
-<p>Kodiererinnen und Kodierer sollten zunächst in <strong>1.
-Kodierschulung</strong> üben, bevor sie reale Projektdaten kodieren.
-Jedes angemeldete Konto kann auf allen Skalen trainieren, für die
-bereits kodierte Referenzbewertungen vorliegen.</p>
+<p>Kodiererinnen und Kodierer sollten zunächst in <strong>2.
+Schulung</strong> üben, bevor sie reale Projektdaten kodieren. Jedes
+angemeldete Konto kann auf allen Skalen trainieren, für die bereits
+kodierte Referenzbewertungen oder aus <strong>1. Entwicklung</strong>
+übernommene Goldstandards vorliegen.</p>
 <div class="section level4">
-<h4 id="eine-schulungssitzung-absolvieren">4.2.1 Eine Schulungssitzung absolvieren<a class="anchor" aria-label="anchor" href="#eine-schulungssitzung-absolvieren"></a>
+<h4 id="eine-schulungssitzung-absolvieren">5.2.1 Eine Schulungssitzung absolvieren<a class="anchor" aria-label="anchor" href="#eine-schulungssitzung-absolvieren"></a>
 </h4>
 <ol style="list-style-type: decimal">
-<li>Melden Sie sich an und öffnen Sie den Reiter <strong>1.
-Kodierschulung</strong>.</li>
+<li>Melden Sie sich an und öffnen Sie den Reiter <strong>2.
+Schulung</strong>.</li>
 <li>Wählen Sie im Auswahlfeld <strong>Dimension / Skala wählen</strong>
 die gewünschte Skala aus.</li>
 <li>Legen Sie die <strong>Anzahl Trainingsfälle</strong> fest. Die
@@ -653,14 +865,14 @@ CSV herunterladen</strong> sichern Sie das Protokoll oder starten mit
 <strong>Neue Schulung starten</strong> einen weiteren Durchgang.</li>
 </ol>
 <div class="figure">
-<img src="figures-de/03-coding-training.png" class="r-plt" alt="Arbeitsbereich 1. Kodierschulung auf Deutsch mit Falltext links und ordinalem Bewertungsregler samt Live-Stufendefinition rechts." width="100%"><p class="caption">
-Abbildung 6: Arbeitsbereich „1. Kodierschulung“ mit aktuellem
+<img src="figures-de/03-coding-training.png" class="r-plt" alt="Arbeitsbereich 2. Schulung auf Deutsch mit Falltext links und ordinalem Bewertungsregler samt Live-Stufendefinition rechts." width="100%"><p class="caption">
+Abbildung 6: Arbeitsbereich „2. Schulung“ mit aktuellem
 Referenzfalltext, Bewertungsregler und dynamischer Stufenbeschreibung.
 </p>
 </div>
 </div>
 <div class="section level4">
-<h4 id="persönlichen-fortschritt-im-dashboard-prüfen">4.2.2 Persönlichen Fortschritt im „Dashboard“ prüfen<a class="anchor" aria-label="anchor" href="#pers%C3%B6nlichen-fortschritt-im-dashboard-pr%C3%BCfen"></a>
+<h4 id="persönlichen-fortschritt-im-dashboard-prüfen">5.2.2 Persönlichen Fortschritt im „Dashboard“ prüfen<a class="anchor" aria-label="anchor" href="#pers%C3%B6nlichen-fortschritt-im-dashboard-pr%C3%BCfen"></a>
 </h4>
 <p>Öffnen Sie jederzeit den Reiter <strong>Dashboard</strong>, um Ihren
 Fortschritt zu verfolgen (siehe Abbildung 7):</p>
@@ -700,15 +912,15 @@ Skala.
 </div>
 </div>
 <div class="section level3">
-<h3 id="schritt-3-reale-bewertungen-in-2--kodierungen-erfassen">4.3 Schritt 3: Reale Bewertungen in „2. Kodierungen“ erfassen<a class="anchor" aria-label="anchor" href="#schritt-3-reale-bewertungen-in-2--kodierungen-erfassen"></a>
+<h3 id="schritt-3-reale-bewertungen-in-3--kodierung-erfassen">5.3 Schritt 3: Reale Bewertungen in „3. Kodierung“ erfassen<a class="anchor" aria-label="anchor" href="#schritt-3-reale-bewertungen-in-3--kodierung-erfassen"></a>
 </h3>
 <p>Sobald die Schulung erfolgreich abgeschlossen ist und die nötigen
 Freigaben vorliegen, beginnt die eigentliche Feldkodierung.</p>
 <div class="section level4">
-<h4 id="arbeitsbereich-konfigurieren">4.3.1 Arbeitsbereich konfigurieren<a class="anchor" aria-label="anchor" href="#arbeitsbereich-konfigurieren"></a>
+<h4 id="arbeitsbereich-konfigurieren">5.3.1 Arbeitsbereich konfigurieren<a class="anchor" aria-label="anchor" href="#arbeitsbereich-konfigurieren"></a>
 </h4>
 <ol style="list-style-type: decimal">
-<li>Öffnen Sie den Reiter <strong>2. Kodierungen</strong>.</li>
+<li>Öffnen Sie den Reiter <strong>3. Kodierung</strong>.</li>
 <li>Treffen Sie drei Einstellungen:
 <ul>
 <li>
@@ -728,7 +940,7 @@ auf <strong>Kodierung starten / Fall laden</strong>.</li>
 </ol>
 </div>
 <div class="section level4">
-<h4 id="falltexte-bewerten">4.3.2 Falltexte bewerten<a class="anchor" aria-label="anchor" href="#falltexte-bewerten"></a>
+<h4 id="falltexte-bewerten">5.3.2 Falltexte bewerten<a class="anchor" aria-label="anchor" href="#falltexte-bewerten"></a>
 </h4>
 <ol style="list-style-type: decimal">
 <li>Lesen Sie links den Falltext (siehe Abbildung 8) und prüfen Sie oben
@@ -748,8 +960,8 @@ automatisch übersprungen. Sind alle Fälle im gewählten Pool bearbeitet,
 informiert Sie die Anwendung, sodass Sie zur nächsten Skala oder
 Textquelle wechseln können.</p>
 <div class="figure">
-<img src="figures-de/04-live-coding.png" class="r-plt" alt="Arbeitsbereich 2. Kodierungen auf Deutsch mit aktivem Skalen- und Quellen-Banner, Falltext links, Bewertungsregler mit Stufenbeschreibung rechts und Schaltflaeche Speichern und Naechster Fall." width="100%"><p class="caption">
-Abbildung 8: Arbeitsbereich „2. Kodierungen“ mit Skalen- und
+<img src="figures-de/04-live-coding.png" class="r-plt" alt="Arbeitsbereich 3. Kodierung auf Deutsch mit aktivem Skalen- und Quellen-Banner, Falltext links, Bewertungsregler mit Stufenbeschreibung rechts und Schaltflaeche Speichern und Naechster Fall." width="100%"><p class="caption">
+Abbildung 8: Arbeitsbereich „3. Kodierung“ mit Skalen- und
 Quellen-Banner, Falltextansicht, Bewertungsregler mit
 Live-Stufenbeschreibung und Speichersteuerung.
 </p>
@@ -757,7 +969,7 @@ Live-Stufenbeschreibung und Speichersteuerung.
 </div>
 </div>
 <div class="section level3">
-<h3 id="checkliste-teil-2-reibungsloser-kodieralltag">4.4 Checkliste Teil 2 — Reibungsloser Kodieralltag<a class="anchor" aria-label="anchor" href="#checkliste-teil-2-reibungsloser-kodieralltag"></a>
+<h3 id="checkliste-teil-3-reibungsloser-kodieralltag">5.4 Checkliste Teil 3 — Reibungsloser Kodieralltag<a class="anchor" aria-label="anchor" href="#checkliste-teil-3-reibungsloser-kodieralltag"></a>
 </h3>
 <ul class="task-list">
 <li><label><input type="checkbox">Benutzerkonto mit Zugangs-Token in
@@ -767,9 +979,9 @@ der <strong>Benutzerverwaltung</strong> angelegt.</label></li>
 <strong>Kodierungsquellen</strong> für das Konto
 freigeschaltet.</label></li>
 <li><label><input type="checkbox">Mindestens eine Sitzung in
-<strong>1. Kodierschulung</strong> abgeschlossen und Ergebnisse im
+<strong>2. Schulung</strong> abgeschlossen und Ergebnisse im
 <strong>Dashboard</strong> geprüft.</label></li>
-<li><label><input type="checkbox">In <strong>2. Kodierungen</strong>
+<li><label><input type="checkbox">In <strong>3. Kodierung</strong>
 Skala, Text-Pool und Kodierungsquelle gewählt und Bewertungen mit
 <strong>Speichern &amp; Nächster Fall</strong> erfasst.</label></li>
 </ul>
@@ -777,14 +989,14 @@ Skala, Text-Pool und Kodierungsquelle gewählt und Bewertungen mit
 </div>
 </div>
 <div class="section level2">
-<h2 id="teil-3-weitere-optionen-für-administratorinnen-und-administratoren">5 Teil 3: Weitere Optionen für Administratorinnen und
-Administratoren<a class="anchor" aria-label="anchor" href="#teil-3-weitere-optionen-f%C3%BCr-administratorinnen-und-administratoren"></a>
+<h2 id="teil-4-weitere-optionen-für-administratorinnen-und-administratoren">6 Teil 4: Weitere Optionen für Administratorinnen und
+Administratoren<a class="anchor" aria-label="anchor" href="#teil-4-weitere-optionen-f%C3%BCr-administratorinnen-und-administratoren"></a>
 </h2>
 <p>Der <strong>Admin-Bereich</strong> bietet fünf zusätzliche Werkzeuge
 für Qualitätskontrolle, Korrekturen, Datenexporte, Massenimporte und
 Datenbankwartung.</p>
 <div class="section level3">
-<h3 id="team-qualität-überwachen-reliabilität-fortschritt">5.1 Team-Qualität überwachen („Reliabilität &amp; Fortschritt“)<a class="anchor" aria-label="anchor" href="#team-qualit%C3%A4t-%C3%BCberwachen-reliabilit%C3%A4t-fortschritt"></a>
+<h3 id="team-qualität-überwachen-reliabilität-fortschritt">6.1 Team-Qualität überwachen („Reliabilität &amp; Fortschritt“)<a class="anchor" aria-label="anchor" href="#team-qualit%C3%A4t-%C3%BCberwachen-reliabilit%C3%A4t-fortschritt"></a>
 </h3>
 <p>Öffnen Sie den Untertab <strong>Reliabilität &amp;
 Fortschritt</strong>, um Aktivität und Urteilsübereinstimmung im
@@ -810,7 +1022,7 @@ Vergleich der Schulungsleistungen und Intercoder-Reliabilität im Team.
 </div>
 </div>
 <div class="section level3">
-<h3 id="gespeicherte-bewertungen-finden-und-korrigieren-kodierungen-korrigieren">5.2 Gespeicherte Bewertungen finden und korrigieren („Kodierungen
+<h3 id="gespeicherte-bewertungen-finden-und-korrigieren-kodierungen-korrigieren">6.2 Gespeicherte Bewertungen finden und korrigieren („Kodierungen
 korrigieren“)<a class="anchor" aria-label="anchor" href="#gespeicherte-bewertungen-finden-und-korrigieren-kodierungen-korrigieren"></a>
 </h3>
 <p>Gelegentlich wird beim Kodieren versehentlich eine falsche Stufe
@@ -837,7 +1049,7 @@ Wertkorrektur.
 </div>
 </div>
 <div class="section level3">
-<h3 id="forschungsdatensätze-exportieren-und-sichern-daten-importexport">5.3 Forschungsdatensätze exportieren und sichern („Daten &amp;
+<h3 id="forschungsdatensätze-exportieren-und-sichern-daten-importexport">6.3 Forschungsdatensätze exportieren und sichern („Daten &amp;
 Import/Export“)<a class="anchor" aria-label="anchor" href="#forschungsdatens%C3%A4tze-exportieren-und-sichern-daten-importexport"></a>
 </h3>
 <p>Nutzen Sie diesen Untertab für statistische Auswertungen in R, SPSS,
@@ -864,7 +1076,7 @@ danach die <code>.sqlite</code>-Datei.</li>
 </ul>
 </div>
 <div class="section level3">
-<h3 id="massen-uploads-per-csv-mit-integrierter-validierung-daten-importexport">5.4 Massen-Uploads per CSV mit integrierter Validierung („Daten
+<h3 id="massen-uploads-per-csv-mit-integrierter-validierung-daten-importexport">6.4 Massen-Uploads per CSV mit integrierter Validierung („Daten
 &amp; Import/Export“)<a class="anchor" aria-label="anchor" href="#massen-uploads-per-csv-mit-integrierter-validierung-daten-importexport"></a>
 </h3>
 <p>Fünf Tabellen lassen sich per CSV-Datei gesammelt erweitern oder
@@ -905,18 +1117,23 @@ CSV-Massenimporte.
 </div>
 </div>
 <div class="section level3">
-<h3 id="datenbankzustand-und-integrität-prüfen-db-diagnose">5.5 Datenbankzustand und Integrität prüfen („DB-Diagnose“)<a class="anchor" aria-label="anchor" href="#datenbankzustand-und-integrit%C3%A4t-pr%C3%BCfen-db-diagnose"></a>
+<h3 id="datenbankzustand-und-integrität-prüfen-db-diagnose">6.5 Datenbankzustand und Integrität prüfen („DB-Diagnose“)<a class="anchor" aria-label="anchor" href="#datenbankzustand-und-integrit%C3%A4t-pr%C3%BCfen-db-diagnose"></a>
 </h3>
 <p>Öffnen Sie <strong>DB-Diagnose</strong> nach größeren CSV-Imports
 oder regelmäßig im Verlauf längerer Studien (siehe Abbildung 12):</p>
 <ul>
 <li>
-<strong>Status &amp; Bestand aller 9 Tabellen:</strong> Zeigt
-aktuelle Zeilenzahlen, Spaltenanzahlen und Prüfsummen für alle 9
-Tabellen (<code>user_tokens</code>, <code>sources</code>,
-<code>texts</code>, <code>scale_definitions</code>,
-<code>user_ratings</code>, <code>coding_training</code> sowie die drei
-Berechtigungstabellen).</li>
+<strong>Status &amp; Bestand aller 14 Tabellen:</strong> Zeigt
+aktuelle Zeilenzahlen, Spaltenanzahlen und Prüfsummen für alle 14
+Datenbanktabellen — die 9 Kerntabellen (<code>user_tokens</code>,
+<code>sources</code>, <code>texts</code>,
+<code>scale_definitions</code>, <code>user_ratings</code>,
+<code>coding_training</code> sowie die drei Berechtigungstabellen) und
+die 5 Entwicklungstabellen (<code>reliability_sessions</code>,
+<code>reliability_session_items</code>,
+<code>reliability_session_ratings</code>,
+<code>reliability_session_metrics</code>,
+<code>reliability_session_pairwise</code>).</li>
 <li>
 <strong>Fremdschlüssel- &amp; Konsistenz-Audit:</strong> Prüft auf
 verwaiste Verknüpfungen — etwa Bewertungen ohne gültigen Falltext oder
@@ -924,14 +1141,14 @@ Falltexte ohne existierende Quelle — und bestätigt, dass der
 Fremdschlüssel-Schutz aktiv ist.</li>
 </ul>
 <div class="figure">
-<img src="figures-de/12-admin-db-diagnosis.png" class="r-plt" alt="Admin-Bereich Untertab DB-Diagnose auf Deutsch mit aktuellen Zeilenzahlen fuer alle neun Datenbanktabellen und Statuskarten des Integritaets-Audits." width="100%"><p class="caption">
-Abbildung 12: Admin-Bereich — DB-Diagnose mit Live-Zeilenzahlen aller
-neun Datenbanktabellen und automatischem Fremdschlüssel-Audit.
+<img src="figures-de/12-admin-db-diagnosis.png" class="r-plt" alt="Admin-Bereich Untertab DB-Diagnose auf Deutsch mit aktuellen Zeilenzahlen fuer die Datenbanktabellen und Statuskarten des Integritaets-Audits." width="100%"><p class="caption">
+Abbildung 12: Admin-Bereich — DB-Diagnose mit Live-Zeilenzahlen der
+Datenbanktabellen und automatischem Fremdschlüssel-Audit.
 </p>
 </div>
 </div>
 <div class="section level3">
-<h3 id="kurzübersicht-für-administratorinnen-und-administratoren">5.6 Kurzübersicht für Administratorinnen und Administratoren<a class="anchor" aria-label="anchor" href="#kurz%C3%BCbersicht-f%C3%BCr-administratorinnen-und-administratoren"></a>
+<h3 id="kurzübersicht-für-administratorinnen-und-administratoren">6.6 Kurzübersicht für Administratorinnen und Administratoren<a class="anchor" aria-label="anchor" href="#kurz%C3%BCbersicht-f%C3%BCr-administratorinnen-und-administratoren"></a>
 </h3>
 <table class="table">
 <colgroup>
@@ -940,46 +1157,58 @@ neun Datenbanktabellen und automatischem Fremdschlüssel-Audit.
 </colgroup>
 <thead><tr class="header">
 <th align="left">Was möchten Sie tun?</th>
-<th align="left">Passender Untertab im Admin-Bereich</th>
+<th align="left">Passender Bereich / Untertab</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
+<td align="left">Neue Kategorien ohne Goldstandard prüfen &amp;
+einstimmige Fälle übernehmen</td>
+<td align="left"><strong>1. Entwicklung</strong></td>
+</tr>
+<tr class="even">
 <td align="left">Kodierer anlegen, Passwort zurücksetzen oder Skalen
 &amp; Quellen freischalten</td>
-<td align="left"><strong>Benutzerverwaltung</strong></td>
-</tr>
-<tr class="even">
-<td align="left">Falltexte durchsuchen und Textquellen zuweisen</td>
-<td align="left"><strong>Falltexte &amp; Quellenzuweisung</strong></td>
+<td align="left"><strong>Admin-Bereich -&gt;
+Benutzerverwaltung</strong></td>
 </tr>
 <tr class="odd">
+<td align="left">Falltexte durchsuchen und Textquellen zuweisen</td>
+<td align="left"><strong>Admin-Bereich -&gt; Falltexte &amp;
+Quellenzuweisung</strong></td>
+</tr>
+<tr class="even">
 <td align="left">Zitationen, Lizenzen und Kodierungsquellen
 verwalten</td>
-<td align="left"><strong>Quellenverwaltung</strong></td>
+<td align="left"><strong>Admin-Bereich -&gt;
+Quellenverwaltung</strong></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">Neue Skala anlegen oder Stufenbeschreibungen
 pflegen</td>
-<td align="left"><strong>Skalenverwaltung</strong></td>
+<td align="left"><strong>Admin-Bereich -&gt;
+Skalenverwaltung</strong></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">Schulungsleistungen und Intercoder-Reliabilität im Team
 vergleichen</td>
-<td align="left"><strong>Reliabilität &amp; Fortschritt</strong></td>
-</tr>
-<tr class="even">
-<td align="left">Einzelne gespeicherte Bewertung finden und
-korrigieren</td>
-<td align="left"><strong>Kodierungen korrigieren</strong></td>
+<td align="left"><strong>Admin-Bereich -&gt; Reliabilität &amp;
+Fortschritt</strong></td>
 </tr>
 <tr class="odd">
-<td align="left">Auswertungsfertige CSV-Daten exportieren oder
-CSV-Tabellen importieren</td>
-<td align="left"><strong>Daten &amp; Import/Export</strong></td>
+<td align="left">Einzelne gespeicherte Bewertung finden und
+korrigieren</td>
+<td align="left"><strong>Admin-Bereich -&gt; Kodierungen
+korrigieren</strong></td>
 </tr>
 <tr class="even">
+<td align="left">Auswertungsfertige CSV-Daten exportieren oder
+CSV-Tabellen importieren</td>
+<td align="left"><strong>Admin-Bereich -&gt; Daten &amp;
+Import/Export</strong></td>
+</tr>
+<tr class="odd">
 <td align="left">Tabellenbestände und Datenbank-Integrität prüfen</td>
-<td align="left"><strong>DB-Diagnose</strong></td>
+<td align="left"><strong>Admin-Bereich -&gt; DB-Diagnose</strong></td>
 </tr>
 </tbody>
 </table>

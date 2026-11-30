@@ -26,7 +26,7 @@ are ignored so local sessions never connect accidentally to a remote server."><m
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guides" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guides</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guides"><li><h6 class="dropdown-header" data-toc-skip>English</h6></li>
     <li><a class="dropdown-item" href="../articles/CodingManageR.html">Installing and Launching CodingManageR</a></li>
-    <li><a class="dropdown-item" href="../articles/introduction.html">Introduction to CodingManageR (3-Part Workflow)</a></li>
+    <li><a class="dropdown-item" href="../articles/introduction.html">Introduction to CodingManageR (4-Part Workflow)</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Deutsch</h6></li>
     <li><a class="dropdown-item" href="../articles/CodingManageR-de.html">Installation und Start von CodingManageR (Deutsch)</a></li>
@@ -71,11 +71,12 @@ the parent directory must already exist.</p></dd>
 
 
 <dt id="arg-empty">empty<a class="anchor" aria-label="anchor" href="#arg-empty"></a></dt>
-<dd><p>Logical passed to <code><a href="seed_initial_data.html">seed_initial_data()</a></code> when initializing a fresh
-database. Defaults to <code>TRUE</code> (creates only the default <code>admin</code> and
-<code>historic_user</code> accounts). When <code>FALSE</code>, demonstration data is only inserted
-into a brand-new, empty database; existing SQLite files or databases that
-already contain rows are left untouched and trigger a warning.</p></dd>
+<dd><p>Logical controlling whether a brand-new database starts with
+only minimal accounts (<code>TRUE</code>, default: creates only the default <code>admin</code>
+and <code>historic_user</code> accounts) or demonstration sample data (<code>FALSE</code>). When
+<code>FALSE</code>, demonstration data is only inserted into a brand-new, empty
+database; existing SQLite files or databases that already contain rows are
+left untouched and trigger a warning.</p></dd>
 
 </dl></div>
     <div class="section level2">

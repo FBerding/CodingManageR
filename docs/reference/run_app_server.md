@@ -20,19 +20,17 @@ run_app_server(
 
 - config:
 
-  Optional named list of MySQL/MariaDB connection parameters passed to
-  [`get_db_pool()`](https://fberding.github.io/CodingManageR/reference/get_db_pool.md)
-  (`host`, `port`, `user`, `password`, `dbname`, `minSize`, `maxSize`,
+  Optional named list of MySQL/MariaDB connection parameters (`host`,
+  `port`, `user`, `password`, `dbname`, `minSize`, `maxSize`,
   `idleTimeout`). When `NULL` (default, recommended for server
   deployments), credentials are read from `.Renviron`.
 
 - empty:
 
-  Logical passed to
-  [`seed_initial_data()`](https://fberding.github.io/CodingManageR/reference/seed_initial_data.md)
-  when initializing a brand-new database. Defaults to `TRUE`. When
-  omitted, the optional `CODINGMANAGER_EMPTY` environment variable is
-  consulted before falling back to `TRUE`.
+  Logical controlling whether a brand-new database starts with only
+  minimal accounts (`TRUE`, default) or demonstration sample data
+  (`FALSE`). When omitted, the optional `CODINGMANAGER_EMPTY`
+  environment variable is consulted before falling back to `TRUE`.
 
 - max_upload_size_gb:
 

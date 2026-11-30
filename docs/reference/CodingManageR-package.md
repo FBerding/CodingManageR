@@ -9,6 +9,10 @@ MySQL/MariaDB connections for Open Source Shiny Server deployments.
 
 Key capabilities include:
 
+- Blind multi-rater category development sessions (no prior gold
+  standards required) with multi-rater/pairwise reliability metrics and
+  admin promotion of unanimous cases to gold standards
+
 - Sixteen inter-rater reliability and agreement metrics computed via
   `aifeducation`
 
@@ -20,7 +24,7 @@ Key capabilities include:
 - Consolidated master CSV exports and schema-validated CSV imports
 
 - On-demand interactive Getting Started spotlight tutorial with
-  role-aware tracks
+  role-aware 4-part (admin) and 2-part (coder) tracks
 
 - Bilingual (German/English) localization with automatic browser
   detection

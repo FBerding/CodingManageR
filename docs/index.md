@@ -32,24 +32,35 @@ it scales effortlessly with the size of your research program:
   team-wide reliability in real time.
 
 Whether you run a single local study or coordinate an international
-coding team, **CodingManageR** combines stratified gold-standard
-training pools, 16 established reliability metrics, transparent source
-and license tracking, bulk CSV import/export, and a bilingual
+coding team, **CodingManageR** guides your workflow across four
+integrated phases—initial project setup, category development without
+prior gold standards, coder training & live coding, and team
+administration—with 16 established reliability metrics, transparent
+source and license tracking, bulk CSV import/export, and a bilingual
 (English/German) interface with an interactive in-app tour.
 
 ## Core Features
 
-- **Balanced Coder Training**: Practice with reference texts that cover
-  every level of a rating scale.
+- **Category Development (`1. Development`)**: Validate new coding
+  categories without pre-existing codings or gold standards using blind
+  multi-rater reliability sessions (sequential in SQLite, parallel in
+  MySQL/MariaDB) with automatic multi-rater and pairwise metrics
+  (suppressed when fewer than 2 coders have rated).
+- **One-Click Gold-Standard Promotion**: Administrators can preview and
+  promote unanimously coded cases (100% agreement across at least 2
+  coders) directly from development sessions into the gold-standard pool
+  with explicit skip/overwrite conflict handling.
+- **Balanced Coder Training (`2. Training`)**: Practice with reference
+  texts that cover every level of a rating scale.
 - **16 Reliability Metrics**: Check agreement between a coder and
   reference answers with 16 standard statistics. These include Cohen’s
   Kappa, Krippendorff’s Alpha, Gwet’s AC1 and AC2, Iota2, Kendall’s W,
   and Macro F1.
-- **Training Reports and Downloads**: View a case-by-case comparison
-  after each training session and download the results as a spreadsheet
-  file.
-- **Guided Live Coding**: Read case texts and select scores with a
-  simple slider and live level definitions.
+- **Full-Text Reports and CSV Downloads**: View case-by-case comparisons
+  after training or development sessions and download full-text
+  spreadsheet reports including source citations and ratings.
+- **Guided Live Coding (`3. Coding`)**: Read case texts and select
+  scores with a simple slider and live level definitions.
 - **Automatic Case Filtering**: Skip already-coded texts and reference
   training cases automatically during live coding.
 - **Role-Based Access Control**: Separate standard coders from
@@ -126,9 +137,9 @@ corresponding vignette directly in your browser:
 
 | Guide | Language | Online Vignette | What It Covers | Open in R |
 |:---|:--:|:--:|:---|:---|
-| **[Get started: Introduction to CodingManageR ↗](https://fberding.github.io/CodingManageR/articles/introduction.html)** | EN | [![Open Get Started](https://img.shields.io/badge/Read_Online-Get_Started_%E2%86%92-33418F?style=for-the-badge)](https://fberding.github.io/CodingManageR/articles/introduction.html) | Complete 3-part workflow covering initial project setup (sources, scales, texts), coder training & live coding, and team administration. | [`vignette("introduction", package = "CodingManageR")`](https://fberding.github.io/CodingManageR/articles/introduction.md) |
+| **[Get started: Introduction to CodingManageR ↗](https://fberding.github.io/CodingManageR/articles/introduction.html)** | EN | [![Open Get Started](https://img.shields.io/badge/Read_Online-Get_Started_%E2%86%92-33418F?style=for-the-badge)](https://fberding.github.io/CodingManageR/articles/introduction.html) | Complete 4-part workflow covering initial project setup (sources, scales, texts), category development (reliability sessions & gold-standard promotion), training & coding, and team administration. | [`vignette("introduction", package = "CodingManageR")`](https://fberding.github.io/CodingManageR/articles/introduction.md) |
 | **[Installing and Launching CodingManageR ↗](https://fberding.github.io/CodingManageR/articles/CodingManageR.html)** | EN | [![Open Setup Guide](https://img.shields.io/badge/Read_Online-Setup_Guide_%E2%86%92-198754?style=for-the-badge)](https://fberding.github.io/CodingManageR/articles/CodingManageR.html) | Installing the package, running multiple local SQLite projects, exploring demo mode (`empty = FALSE`), and configuring Shiny Server with MariaDB/MySQL. | [`vignette("CodingManageR", package = "CodingManageR")`](https://fberding.github.io/CodingManageR/articles/CodingManageR.md) |
-| **[Einführung in CodingManageR (Deutsch) ↗](https://fberding.github.io/CodingManageR/articles/introduction-de.html)** | DE | [![Deutsch: Einführung öffnen](https://img.shields.io/badge/Online_lesen-Einf%C3%BChrung_(DE)_%E2%86%92-33418F?style=for-the-badge)](https://fberding.github.io/CodingManageR/articles/introduction-de.html) | Vollständiger 3-teiliger Leitfaden auf Deutsch: Projekteinrichtung (Quellen, Skalen, Falltexte), Kodierschulung & Feldkodierung sowie Team-Administration. | [`vignette("introduction-de", package = "CodingManageR")`](https://fberding.github.io/CodingManageR/articles/introduction-de.md) |
+| **[Einführung in CodingManageR (Deutsch) ↗](https://fberding.github.io/CodingManageR/articles/introduction-de.html)** | DE | [![Deutsch: Einführung öffnen](https://img.shields.io/badge/Online_lesen-Einf%C3%BChrung_(DE)_%E2%86%92-33418F?style=for-the-badge)](https://fberding.github.io/CodingManageR/articles/introduction-de.html) | Vollständiger 4-teiliger Leitfaden auf Deutsch: Projekteinrichtung (Quellen, Skalen, Falltexte), Kategorien-Entwicklung (Reliabilitäts-Sessions & Goldstandard-Übernahme), Schulung & Kodierung sowie Team-Administration. | [`vignette("introduction-de", package = "CodingManageR")`](https://fberding.github.io/CodingManageR/articles/introduction-de.md) |
 | **[Installation und Start von CodingManageR (Deutsch) ↗](https://fberding.github.io/CodingManageR/articles/CodingManageR-de.html)** | DE | [![Deutsch: Installation öffnen](https://img.shields.io/badge/Online_lesen-Installation_(DE)_%E2%86%92-198754?style=for-the-badge)](https://fberding.github.io/CodingManageR/articles/CodingManageR-de.html) | Paketinstallation, lokale Mehrprojekt-Nutzung mit SQLite, Demo-Modus (`empty = FALSE`) sowie Mehrbenutzer-Setup mit Shiny Server und MariaDB/MySQL. | [`vignette("CodingManageR-de", package = "CodingManageR")`](https://fberding.github.io/CodingManageR/articles/CodingManageR-de.md) |
 
 > **Full Function Reference:** Browse all exported functions and

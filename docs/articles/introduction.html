@@ -39,7 +39,7 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-guides">
 <li><h6 class="dropdown-header" data-toc-skip>English</h6></li>
     <li><a class="dropdown-item" href="../articles/CodingManageR.html">Installing and Launching CodingManageR</a></li>
-    <li><a class="dropdown-item" href="../articles/introduction.html">Introduction to CodingManageR (3-Part Workflow)</a></li>
+    <li><a class="dropdown-item" href="../articles/introduction.html">Introduction to CodingManageR (4-Part Workflow)</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Deutsch</h6></li>
     <li><a class="dropdown-item" href="../articles/CodingManageR-de.html">Installation und Start von CodingManageR (Deutsch)</a></li>
@@ -98,7 +98,7 @@
 students run qualitative text coding projects in a web browser. After
 you open the app, you do not need any R coding skills. You set up
 projects, train coders, and collect ratings with simple clicks.</p>
-<p>This guide follows the three main steps of a coding project:</p>
+<p>This guide follows the four main steps of a coding project:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -120,16 +120,25 @@ projects, train coders, and collect ratings with simple clicks.</p>
 <td align="left">Project lead / Administrator</td>
 </tr>
 <tr class="even">
-<td align="left"><strong>Part 2: The Coding Process (Section
+<td align="left"><strong>Part 2: Category Development (Section
 4)</strong></td>
-<td align="left">Add <strong>new users</strong>, run <strong>coder
-training</strong>, and record <strong>live codings</strong>
-</td>
+<td align="left">Create reliability sessions without pre-existing gold
+standards, blind-code identical texts, inspect agreement metrics, and
+promote unanimous cases as gold standards</td>
 <td align="left">Project lead &amp; Coders</td>
 </tr>
 <tr class="odd">
-<td align="left"><strong>Part 3: Further Admin Tools (Section
+<td align="left"><strong>Part 3: The Coding Process (Section
 5)</strong></td>
+<td align="left">Add <strong>new users</strong>, complete <strong>2.
+Training</strong>, and record live codings in <strong>3.
+Coding</strong>
+</td>
+<td align="left">Project lead &amp; Coders</td>
+</tr>
+<tr class="even">
+<td align="left"><strong>Part 4: Further Admin Tools (Section
+6)</strong></td>
 <td align="left">Check team quality, fix ratings, export data, upload
 CSV files, and check the database</td>
 <td align="left">Project lead / Administrator</td>
@@ -154,7 +163,7 @@ case texts) were generated with the assistance of AI.</p>
 <div class="section level3">
 <h3 id="key-terms-in-plain-english">2.1 Key Terms in Plain English<a class="anchor" aria-label="anchor" href="#key-terms-in-plain-english"></a>
 </h3>
-<p>If you are new to text coding, these six terms will help you
+<p>If you are new to text coding, these seven terms will help you
 understand the app:</p>
 <table class="table">
 <colgroup>
@@ -193,20 +202,31 @@ dataset.</td>
 </tr>
 <tr class="even">
 <td align="left">
+<strong>Reliability Session / Development</strong>
+(<code>1. Development</code>)</td>
+<td align="left">A structured calibration session for testing new or
+revised categories <strong>without pre-existing codings or gold
+standards</strong>. All participating coders independently (blindly)
+rate the exact same text sample to evaluate category quality and
+optionally promote unanimous cases as gold standards.</td>
+</tr>
+<tr class="odd">
+<td align="left">
 <strong>Gold Standard</strong> (Reference Case)</td>
 <td align="left">A case text with an agreed reference score. Together
 with other already-coded cases for a category, these reference cases
-allow coders to practice and verify agreement during training.</td>
-</tr>
-<tr class="odd">
-<td align="left"><strong>Inter-Rater Reliability</strong></td>
-<td align="left">A statistical measure of agreement among raters (which
-can involve two or more coders). In CodingManageR training, reliability
-is calculated not only against explicit <code>gold_standard</code>
-entries, but across <strong>all already-coded reference cases available
-for a category</strong>.</td>
+allow coders to practice and verify agreement in <strong>2.
+Training</strong>.</td>
 </tr>
 <tr class="even">
+<td align="left"><strong>Inter-Rater Reliability</strong></td>
+<td align="left">A statistical measure of agreement among raters (which
+can involve two or more coders). In <strong>1. Development</strong>, it
+measures category consistency across multiple raters; in <strong>2.
+Training</strong>, reliability is calculated across <strong>all
+already-coded reference cases available for a category</strong>.</td>
+</tr>
+<tr class="odd">
 <td align="left"><strong>Access Token</strong></td>
 <td align="left">The personal password that a user enters together with
 their username to sign in.</td>
@@ -257,9 +277,13 @@ step-by-step tour inside the app:</p>
 <ul>
 <li>
 <strong>Role-Aware Guided Tracks:</strong> Administrators get a
-<strong>3-part, 12-step</strong> tour that matches Parts 1, 2, and 3 of
-this guide. Standard coders get a short <strong>4-step</strong> tour for
-<strong>Part 2</strong> (training, dashboard, and live coding).</li>
+<strong>4-part, 15-step</strong> tour that begins on the
+<strong>License</strong> tab and matches Parts 1, 2, 3, and 4 of this
+guide (license &amp; setup, category development, coding process, and
+admin tools). Standard coders get a <strong>2-part, 6-step</strong> tour
+covering <strong>License</strong>, <strong>1. Development</strong>, and
+the coding process (<strong>Dashboard</strong>, <strong>2.
+Training</strong>, and <strong>3. Coding</strong>).</li>
 <li>
 <strong>Automatic Navigation:</strong> When you click Next or Back,
 the tour highlights each control with a short tip. It also opens the
@@ -294,7 +318,11 @@ login:
 </li>
 </ul>
 </li>
-<li>Click <strong>Sign In</strong>.</li>
+<li>Click <strong>Sign In</strong>. Immediately after signing in,
+CodingManageR opens the leftmost <strong>License</strong> tab showing
+the verbatim English GNU General Public License Version 3 (GPL-3). Click
+<strong>Continue to Dashboard</strong> (or select any workspace tab in
+the top bar) to begin working.</li>
 <li>Open the <strong>Admin Console</strong> tab in the top bar. Stay on
 the first subtab, <strong>User Management</strong>.</li>
 <li>Click the edit button next to <code>admin</code>. Replace
@@ -347,7 +375,7 @@ texts via CSV (see Section 3.4.1).</li>
 </ol>
 <blockquote>
 <p><strong>Have many sources in a spreadsheet?</strong> You can upload
-them all at once with a CSV template (see Section 5.4).</p>
+them all at once with a CSV template (see Section 6.4).</p>
 </blockquote>
 <div class="figure">
 <img src="figures/06-admin-sources.png" class="r-plt" alt="Admin Console Sources Directory subtab listing scientific sources with short references, full citations, license badges, and edit controls." width="100%"><p class="caption">
@@ -467,23 +495,29 @@ searchable pagination and per-case source linking.
 </div>
 </div>
 <div class="section level4">
-<h4 id="preparing-reference-cases-for-coder-training">3.4.3 Preparing Reference Cases for Coder Training<a class="anchor" aria-label="anchor" href="#preparing-reference-cases-for-coder-training"></a>
+<h4 id="preparing-reference-cases-for-training">3.4.3 Preparing Reference Cases for Training<a class="anchor" aria-label="anchor" href="#preparing-reference-cases-for-training"></a>
 </h4>
-<p>To use <strong>1. Coding Training</strong>, the database needs
-already-coded reference cases for that category—this includes dedicated
-<strong>gold standards</strong> (<code>typ = gold_standard</code>) as
-well as completed field codings (<code>typ = kodierung</code> /
+<p>To use <strong>2. Training</strong>, the database needs already-coded
+reference cases for that category—this includes dedicated <strong>gold
+standards</strong> (<code>typ = gold_standard</code>) as well as
+completed field codings (<code>typ = kodierung</code> /
 <code>field</code>). Try to ensure at least one coded reference text
 exists for every level from <code>0</code> to
 <code>max_value</code>.</p>
-<p>You have two easy ways to add reference cases:</p>
+<p>You have three easy ways to add reference cases:</p>
 <ul>
 <li>
-<strong>Option A (Inside the app):</strong> Sign in as admin, open
-<strong>2. Live Coding</strong>, and rate a starter set of example texts
+<strong>Option A (Promote from <code>1. Development</code> —
+recommended for new categories):</strong> Validate new categories
+together in a reliability session under <strong>1. Development</strong>,
+then promote all cases with 100% agreement (from at least 2 coders)
+directly to gold standards with one admin click (see Section 4.4).</li>
+<li>
+<strong>Option B (Inside the app):</strong> Sign in as admin, open
+<strong>3. Coding</strong>, and rate a starter set of example texts
 yourself.</li>
 <li>
-<strong>Option B (CSV upload):</strong> Open <strong>Data &amp;
+<strong>Option C (CSV upload):</strong> Open <strong>Data &amp;
 Import/Export</strong> and download the template for <strong>Ratings
 &amp; Gold Standard (<code>user_ratings</code>)</strong>. Enter your
 reference ratings (making sure <code>source_id</code> matches an
@@ -493,7 +527,7 @@ upload the file.</li>
 </div>
 </div>
 <div class="section level3">
-<h3 id="part-1-checklist-ready-for-your-team">3.5 Part 1 Checklist — Ready for Your Team?<a class="anchor" aria-label="anchor" href="#part-1-checklist-ready-for-your-team"></a>
+<h3 id="part-1-checklist-ready-for-development-and-your-team">3.5 Part 1 Checklist — Ready for Development and Your Team?<a class="anchor" aria-label="anchor" href="#part-1-checklist-ready-for-development-and-your-team"></a>
 </h3>
 <ul class="task-list">
 <li><label><input type="checkbox">Default <code>admin</code> password
@@ -508,34 +542,189 @@ created with clear descriptions for levels <code>0</code> to
 <li><label><input type="checkbox"><strong>Case Texts</strong> uploaded
 with valid <code>source_id</code> values matching <strong>Sources
 Directory</strong> and linked to their sources.</label></li>
-<li><label><input type="checkbox">Already-coded reference cases or
+<li><label><input type="checkbox">Optional (if not starting with a
+reliability session in Part 2): Already-coded reference cases or
 gold-standard ratings saved for scales used in training.</label></li>
 </ul>
 <hr>
 </div>
 </div>
 <div class="section level2">
-<h2 id="part-2-the-coding-process">4 Part 2: The Coding Process<a class="anchor" aria-label="anchor" href="#part-2-the-coding-process"></a>
+<h2 id="part-2-category-development-1--development">4 Part 2: Category Development (“1. Development”)<a class="anchor" aria-label="anchor" href="#part-2-category-development-1--development"></a>
 </h2>
-<p>Your project setup is now complete. Next, add your coders, let them
-practice in <strong>Coding Training</strong>, and start <strong>Live
-Coding</strong>.</p>
+<p>Before using a new coding scheme for coder training or large-scale
+live coding, you should test whether multiple raters apply the category
+definitions consistently. The <strong>1. Development</strong> workspace
+is designed specifically for this phase: it requires <strong>neither
+prior codings nor pre-existing gold standards</strong>.</p>
 <div class="section level3">
-<h3 id="step-1-add-new-users-and-grant-permissions-user-management">4.1 Step 1: Add New Users and Grant Permissions
+<h3 id="purpose-and-workflow-sqlite-vs--mysqlmariadb">4.1 Purpose and Workflow (SQLite vs. MySQL/MariaDB)<a class="anchor" aria-label="anchor" href="#purpose-and-workflow-sqlite-vs--mysqlmariadb"></a>
+</h3>
+<p>In <strong>1. Development</strong>, teams create structured
+<strong>reliability sessions</strong> where multiple coders
+independently rate the exact same sample of case texts on a chosen
+scale:</p>
+<ul>
+<li>
+<strong>Local Mode (SQLite):</strong> Coders sign in
+<strong>sequentially</strong> on the same computer using their own
+accounts and rate the same session one after another.</li>
+<li>
+<strong>Server Mode (MySQL/MariaDB):</strong> Multiple coders can
+work <strong>in parallel</strong> through their web browsers on the
+exact same session at the same time.</li>
+<li>
+<strong>Permissions:</strong> Every signed-in user can create new
+reliability sessions and participate in open sessions. Administrators
+can additionally manage, close, or delete any session across the project
+and promote unanimous cases to gold standards.</li>
+</ul>
+</div>
+<div class="section level3">
+<h3 id="creating-a-reliability-session">4.2 Creating a Reliability Session<a class="anchor" aria-label="anchor" href="#creating-a-reliability-session"></a>
+</h3>
+<ol style="list-style-type: decimal">
+<li>Open the <strong>1. Development</strong> tab in the top navigation
+bar (directly to the right of <strong>Dashboard</strong>).</li>
+<li>Click <strong>Create New Session</strong> and configure:
+<ul>
+<li>
+<strong>Session Title:</strong> A clear name for the calibration
+round (for example <code>CogAct – Pilot Round 1</code>).</li>
+<li>
+<strong>Coding Dimension / Scale:</strong> The scale whose quality
+you want to evaluate.</li>
+<li>
+<strong>Text Selection / Source:</strong> Draw texts randomly from
+<strong>all permitted text sources</strong> or from one specific
+<strong>text source</strong>.</li>
+<li>
+<strong>Number of Case Texts
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>):</strong>
+Choose how many case texts to include in the session. A live counter
+shows how many texts are available in the chosen pool.</li>
+</ul>
+</li>
+<li>Save the session. The drawn text list is permanently locked to the
+session so that <strong>every participating coder always evaluates the
+exact same set of texts</strong>.</li>
+</ol>
+</div>
+<div class="section level3">
+<h3 id="blind-coding-session-overview-and-stored-reliability-metrics">4.3 Blind Coding, Session Overview, and Stored Reliability
+Metrics<a class="anchor" aria-label="anchor" href="#blind-coding-session-overview-and-stored-reliability-metrics"></a>
+</h3>
+<p>Every session stays listed in the <strong>Session Overview</strong>
+under <strong>1. Development</strong> with its current status
+(<code>Open</code> or <code>Closed</code>), number of participating
+coders, and stored reliability metrics so it can be reopened at any
+time:</p>
+<ol style="list-style-type: decimal">
+<li>
+<strong>Independent blind coding:</strong> Click
+<strong>Code</strong> or <strong>Open Details</strong> on an open
+session. While rating the session texts, other coders’ scores remain
+completely hidden (<strong>blind coding</strong>). Session ratings are
+stored separately from field codings.</li>
+<li>
+<strong>Strict rule for fewer than two coders:</strong> As long as
+only <strong>one</strong> user has submitted ratings in a session,
+<strong>no reliability values are displayed</strong> (a clear notice is
+shown instead).</li>
+<li>
+<strong>Automatic multi-rater and pairwise metrics with two or more
+coders:</strong> As soon as <strong>at least two coders</strong> have
+rated texts in the session, the app automatically computes and persists
+both <strong>multi-rater metrics</strong> (such as Krippendorff’s alpha,
+Fleiss’ kappa, mean pairwise agreement, and weighted ordinal measures)
+and a <strong>pairwise comparison table</strong> for every coder
+pair.</li>
+<li>
+<strong>Full-text CSV export:</strong> Once blind coding is
+completed (or with administrator access), download the complete session
+rating matrix—including full case texts and source metadata—as well as
+the stored reliability metrics as CSV files.</li>
+</ol>
+</div>
+<div class="section level3">
+<h3 id="promoting-unanimous-cases-to-gold-standards-administrators-only">4.4 Promoting Unanimous Cases to Gold Standards (Administrators
+Only)<a class="anchor" aria-label="anchor" href="#promoting-unanimous-cases-to-gold-standards-administrators-only"></a>
+</h3>
+<p>When a reliability session produces unanimous ratings for individual
+texts, administrators can promote those cases directly into the
+reference pool for <strong>2. Training</strong>:</p>
+<ol style="list-style-type: decimal">
+<li>Sign in as an <strong>administrator</strong> and open the detail
+view of a session in <strong>1. Development</strong>.</li>
+<li>Click <strong>Promote Unanimous Cases to Gold
+Standard</strong>.</li>
+<li>The app automatically identifies all session texts with <strong>100%
+agreement from at least 2 coders per text</strong> and opens a
+<strong>preview and confirmation dialog</strong>.</li>
+<li>Review the candidate table (Text ID, text excerpt, unanimous score,
+number of coders). If a gold standard already exists in
+<code>user_ratings</code> for a text and scale, the dialog flags it as a
+conflict and lets you choose between:
+<ul>
+<li>
+<strong>Skip existing gold standards</strong> (insert only new
+cases), or</li>
+<li>
+<strong>Overwrite existing gold standards</strong> (update existing
+reference scores).</li>
+</ul>
+</li>
+<li>Confirm promotion. Promoted cases are stored under the canonical
+<code>gold_standard</code> system account while keeping the original
+session ratings untouched as an immutable audit trail. The promoted
+cases are immediately available in <strong>2. Training</strong>.</li>
+</ol>
+</div>
+<div class="section level3">
+<h3 id="part-2-checklist-ready-for-coder-training">4.5 Part 2 Checklist — Ready for Coder Training?<a class="anchor" aria-label="anchor" href="#part-2-checklist-ready-for-coder-training"></a>
+</h3>
+<ul class="task-list">
+<li><label><input type="checkbox">At least one reliability session
+created in <strong>1. Development</strong> (scale, source pool, and
+sample size
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+selected).</label></li>
+<li><label><input type="checkbox">The same session rated independently
+(blindly) by at least two coders.</label></li>
+<li><label><input type="checkbox">Multi-rater metrics and pairwise
+coder comparisons reviewed (if agreement is low, refine anchor
+descriptions in <strong>Admin Console -&gt; Scales Management</strong>
+and run a new session).</label></li>
+<li><label><input type="checkbox">Unanimous cases (100% agreement, at
+least 2 coders) promoted as gold standards for <strong>2.
+Training</strong>.</label></li>
+</ul>
+<hr>
+</div>
+</div>
+<div class="section level2">
+<h2 id="part-3-the-coding-process">5 Part 3: The Coding Process<a class="anchor" aria-label="anchor" href="#part-3-the-coding-process"></a>
+</h2>
+<p>Your project setup and category development are now complete. Next,
+add your coders, let them practice in <strong>2. Training</strong>, and
+start live coding in <strong>3. Coding</strong>.</p>
+<div class="section level3">
+<h3 id="step-1-add-new-users-and-grant-permissions-user-management">5.1 Step 1: Add New Users and Grant Permissions
 (<code>User Management</code>)<a class="anchor" aria-label="anchor" href="#step-1-add-new-users-and-grant-permissions-user-management"></a>
 </h3>
 <p>CodingManageR has two user roles:</p>
 <ul>
 <li>
 <strong>Coder (<code>user</code>)</strong>: Sees
-<strong>Dashboard</strong>, <strong>1. Coding Training</strong>, and
-<strong>2. Live Coding</strong>. In Live Coding, coders only see the
-scales, text sources, and coding sources that an admin unlocks for
-them.</li>
+<strong>Dashboard</strong>, <strong>1. Development</strong>, <strong>2.
+Training</strong>, and <strong>3. Coding</strong>. In <strong>3.
+Coding</strong> (and when selecting sources in <strong>1.
+Development</strong>), coders only see the scales, text sources, and
+coding sources that an admin unlocks for them.</li>
 <li>
 <strong>Administrator (<code>admin</code>)</strong>: Has access to
-all scales, all sources, and the full <strong>Admin
-Console</strong>.</li>
+all scales, all sources, all sessions in <strong>1.
+Development</strong>, and the full <strong>Admin Console</strong>.</li>
 </ul>
 <p>Follow these steps to add a new coder:</p>
 <ol style="list-style-type: decimal">
@@ -550,8 +739,9 @@ safely.</li>
 <li>Find the new coder in the table. Click the <strong>Scales</strong>
 and <strong>Sources</strong> permission buttons to unlock:
 <ul>
-<li>Which <strong>Coding Scales</strong> they can rate in Live
-Coding.</li>
+<li>Which <strong>Coding Scales</strong> they can rate in <strong>3.
+Coding</strong> (and select for new sessions in <strong>1.
+Development</strong>).</li>
 <li>Which <strong>Text Sources</strong> (text pools) they can read.</li>
 <li>Which <strong>Coding Sources</strong> (protocols) their ratings are
 saved under.</li>
@@ -572,17 +762,18 @@ scale/source permissions.
 </div>
 </div>
 <div class="section level3">
-<h3 id="step-2-practice-in-coding-training-and-review-the-dashboard">4.2 Step 2: Practice in Coding Training and Review the
-Dashboard<a class="anchor" aria-label="anchor" href="#step-2-practice-in-coding-training-and-review-the-dashboard"></a>
+<h3 id="step-2-practice-in-2--training-and-review-the-dashboard">5.2 Step 2: Practice in <code>2. Training</code> and Review the
+Dashboard<a class="anchor" aria-label="anchor" href="#step-2-practice-in-2--training-and-review-the-dashboard"></a>
 </h3>
-<p>Coders should practice in <strong>1. Coding Training</strong> before
-they code real study data. Any signed-in user can practice on any scale
-that has already-coded reference ratings.</p>
+<p>Coders should practice in <strong>2. Training</strong> before they
+code real study data. Any signed-in user can practice on any scale that
+has already-coded reference ratings or gold standards promoted from
+<strong>1. Development</strong>.</p>
 <div class="section level4">
-<h4 id="completing-a-training-session">4.2.1 Completing a Training Session<a class="anchor" aria-label="anchor" href="#completing-a-training-session"></a>
+<h4 id="completing-a-training-session">5.2.1 Completing a Training Session<a class="anchor" aria-label="anchor" href="#completing-a-training-session"></a>
 </h4>
 <ol style="list-style-type: decimal">
-<li>Sign in and open the <strong>1. Coding Training</strong> tab.</li>
+<li>Sign in and open the <strong>2. Training</strong> tab.</li>
 <li>Pick a <strong>Coding Dimension / Scale</strong> from the dropdown
 menu.</li>
 <li>Choose how many training cases you want to rate. The app draws a
@@ -609,14 +800,14 @@ Results (.csv)</strong> to save a copy, or click <strong>Start New
 Training</strong> to try again.</li>
 </ol>
 <div class="figure">
-<img src="figures/03-coding-training.png" class="r-plt" alt="Coding Training workspace displaying a case text on the left and the ordinal rating slider with a live level definition box on the right." width="100%"><p class="caption">
-Figure 6: Coding Training workspace displaying the current reference
-case text alongside the rating slider and live level anchor definition.
+<img src="figures/03-coding-training.png" class="r-plt" alt="2. Training workspace displaying a case text on the left and the ordinal rating slider with a live level definition box on the right." width="100%"><p class="caption">
+Figure 6: 2. Training workspace displaying the current reference case
+text alongside the rating slider and live level anchor definition.
 </p>
 </div>
 </div>
 <div class="section level4">
-<h4 id="checking-personal-progress-on-the-dashboard">4.2.2 Checking Personal Progress on the <code>Dashboard</code><a class="anchor" aria-label="anchor" href="#checking-personal-progress-on-the-dashboard"></a>
+<h4 id="checking-personal-progress-on-the-dashboard">5.2.2 Checking Personal Progress on the <code>Dashboard</code><a class="anchor" aria-label="anchor" href="#checking-personal-progress-on-the-dashboard"></a>
 </h4>
 <p>Open the <strong>Dashboard</strong> tab at any time to check your
 progress (see Figure 7):</p>
@@ -656,16 +847,15 @@ progress tables.
 </div>
 </div>
 <div class="section level3">
-<h3 id="step-3-record-real-ratings-in-live-coding-2--live-coding">4.3 Step 3: Record Real Ratings in Live Coding
-(<code>2. Live Coding</code>)<a class="anchor" aria-label="anchor" href="#step-3-record-real-ratings-in-live-coding-2--live-coding"></a>
+<h3 id="step-3-record-real-ratings-in-3--coding">5.3 Step 3: Record Real Ratings in <code>3. Coding</code><a class="anchor" aria-label="anchor" href="#step-3-record-real-ratings-in-3--coding"></a>
 </h3>
 <p>When a coder finishes training and has permissions unlocked, they can
 start real data coding.</p>
 <div class="section level4">
-<h4 id="configuring-the-workspace">4.3.1 Configuring the Workspace<a class="anchor" aria-label="anchor" href="#configuring-the-workspace"></a>
+<h4 id="configuring-the-workspace">5.3.1 Configuring the Workspace<a class="anchor" aria-label="anchor" href="#configuring-the-workspace"></a>
 </h4>
 <ol style="list-style-type: decimal">
-<li>Open the <strong>2. Live Coding</strong> tab.</li>
+<li>Open the <strong>3. Coding</strong> tab.</li>
 <li>Choose three settings:
 <ul>
 <li>
@@ -685,7 +875,7 @@ under which your ratings will be saved.</li>
 </ol>
 </div>
 <div class="section level4">
-<h4 id="rating-cases">4.3.2 Rating Cases<a class="anchor" aria-label="anchor" href="#rating-cases"></a>
+<h4 id="rating-cases">5.3.2 Rating Cases<a class="anchor" aria-label="anchor" href="#rating-cases"></a>
 </h4>
 <ol style="list-style-type: decimal">
 <li>Read the case text on the left (see Figure 8). Check the scale and
@@ -702,8 +892,8 @@ Configuration</strong> at any time.</li>
 automatically. When no open cases remain in a pool, the app tells you so
 you can pick another scale or text source.</p>
 <div class="figure">
-<img src="figures/04-live-coding.png" class="r-plt" alt="Live Coding workspace showing the active scale and source banner, case text panel on the left, rating slider with live stage guidance on the right, and Save and Next Case button." width="100%"><p class="caption">
-Figure 8: Live Coding workspace displaying the active scale and source
+<img src="figures/04-live-coding.png" class="r-plt" alt="3. Coding workspace showing the active scale and source banner, case text panel on the left, rating slider with live stage guidance on the right, and Save and Next Case button." width="100%"><p class="caption">
+Figure 8: 3. Coding workspace displaying the active scale and source
 banner, case text panel, rating slider with live stage guidance, and
 Save &amp; Next Case controls.
 </p>
@@ -711,7 +901,7 @@ Save &amp; Next Case controls.
 </div>
 </div>
 <div class="section level3">
-<h3 id="part-2-checklist-smooth-daily-coding">4.4 Part 2 Checklist — Smooth Daily Coding<a class="anchor" aria-label="anchor" href="#part-2-checklist-smooth-daily-coding"></a>
+<h3 id="part-3-checklist-smooth-daily-coding">5.4 Part 3 Checklist — Smooth Daily Coding<a class="anchor" aria-label="anchor" href="#part-3-checklist-smooth-daily-coding"></a>
 </h3>
 <ul class="task-list">
 <li><label><input type="checkbox">Coder account created with an access
@@ -719,24 +909,24 @@ token in <strong>User Management</strong>.</label></li>
 <li><label><input type="checkbox">Needed <strong>Scales</strong>,
 <strong>Text Sources</strong>, and <strong>Coding Sources</strong>
 unlocked for the coder.</label></li>
-<li><label><input type="checkbox">Coder finished at least one
-<strong>Coding Training</strong> session and checked the
+<li><label><input type="checkbox">Coder finished at least one session
+in <strong>2. Training</strong> and checked the
 <strong>Dashboard</strong>.</label></li>
 <li><label><input type="checkbox">Coder selects scale, text pool, and
-coding source in <strong>2. Live Coding</strong> and saves ratings with
+coding source in <strong>3. Coding</strong> and saves ratings with
 <strong>Save &amp; Next Case</strong>.</label></li>
 </ul>
 <hr>
 </div>
 </div>
 <div class="section level2">
-<h2 id="part-3-further-options-for-administrators">5 Part 3: Further Options for Administrators<a class="anchor" aria-label="anchor" href="#part-3-further-options-for-administrators"></a>
+<h2 id="part-4-further-options-for-administrators">6 Part 4: Further Options for Administrators<a class="anchor" aria-label="anchor" href="#part-4-further-options-for-administrators"></a>
 </h2>
 <p>The <strong>Admin Console</strong> also includes five tools for
 quality checks, data fixes, exports, bulk uploads, and database
 maintenance.</p>
 <div class="section level3">
-<h3 id="monitor-team-quality-reliability-progress">5.1 Monitor Team Quality
+<h3 id="monitor-team-quality-reliability-progress">6.1 Monitor Team Quality
 (<code>Reliability &amp; Progress</code>)<a class="anchor" aria-label="anchor" href="#monitor-team-quality-reliability-progress"></a>
 </h3>
 <p>Open the <strong>Reliability &amp; Progress</strong> subtab to check
@@ -760,7 +950,7 @@ training performance and inter-rater reliability metrics across coders.
 </div>
 </div>
 <div class="section level3">
-<h3 id="find-and-correct-stored-ratings-edit-codings">5.2 Find and Correct Stored Ratings (<code>Edit Codings</code>)<a class="anchor" aria-label="anchor" href="#find-and-correct-stored-ratings-edit-codings"></a>
+<h3 id="find-and-correct-stored-ratings-edit-codings">6.2 Find and Correct Stored Ratings (<code>Edit Codings</code>)<a class="anchor" aria-label="anchor" href="#find-and-correct-stored-ratings-edit-codings"></a>
 </h3>
 <p>Mistakes happen. Sometimes a coder clicks the wrong number before
 saving.</p>
@@ -782,7 +972,7 @@ type, scale, coder, or keyword and correcting individual score values.
 </div>
 </div>
 <div class="section level3">
-<h3 id="export-research-datasets-and-backups-data-importexport">5.3 Export Research Datasets and Backups
+<h3 id="export-research-datasets-and-backups-data-importexport">6.3 Export Research Datasets and Backups
 (<code>Data &amp; Import/Export</code>)<a class="anchor" aria-label="anchor" href="#export-research-datasets-and-backups-data-importexport"></a>
 </h3>
 <p>Use this subtab when you want to analyze your data in R, SPSS, Excel,
@@ -807,7 +997,7 @@ your <code>.sqlite</code> file.</li>
 </ul>
 </div>
 <div class="section level3">
-<h3 id="bulk-csv-uploads-with-built-in-validation-data-importexport">5.4 Bulk CSV Uploads with Built-In Validation
+<h3 id="bulk-csv-uploads-with-built-in-validation-data-importexport">6.4 Bulk CSV Uploads with Built-In Validation
 (<code>Data &amp; Import/Export</code>)<a class="anchor" aria-label="anchor" href="#bulk-csv-uploads-with-built-in-validation-data-importexport"></a>
 </h3>
 <p>You can upload or update five tables at once:
@@ -846,7 +1036,7 @@ schema-validated bulk CSV uploads.
 </div>
 </div>
 <div class="section level3">
-<h3 id="check-database-health-and-integrity-db-diagnosis">5.5 Check Database Health and Integrity
+<h3 id="check-database-health-and-integrity-db-diagnosis">6.5 Check Database Health and Integrity
 (<code>DB Diagnosis</code>)<a class="anchor" aria-label="anchor" href="#check-database-health-and-integrity-db-diagnosis"></a>
 </h3>
 <p>Open <strong>DB Diagnosis</strong> after big CSV uploads or from time
@@ -854,10 +1044,15 @@ to time during a long study (see Figure 12):</p>
 <ul>
 <li>
 <strong>Table Overview:</strong> Shows live row counts and status
-for all 9 database tables (<code>user_tokens</code>,
+for all 14 database tables—the 9 core tables (<code>user_tokens</code>,
 <code>sources</code>, <code>texts</code>,
 <code>scale_definitions</code>, <code>user_ratings</code>,
-<code>coding_training</code>, and the three permission tables).</li>
+<code>coding_training</code>, and the three permission tables) plus the
+5 Development session tables (<code>reliability_sessions</code>,
+<code>reliability_session_items</code>,
+<code>reliability_session_ratings</code>,
+<code>reliability_session_metrics</code>, and
+<code>reliability_session_pairwise</code>).</li>
 <li>
 <strong>Integrity Audit:</strong> Checks for broken links, such as a
 rating pointing to a missing text or scale, or a text without a valid
@@ -865,14 +1060,14 @@ source. It also checks that foreign-key protection (rules that keep
 linked tables consistent) is active.</li>
 </ul>
 <div class="figure">
-<img src="figures/12-admin-db-diagnosis.png" class="r-plt" alt="Admin Console DB Diagnosis subtab displaying live row counts for all nine database tables and relational integrity audit status cards." width="100%"><p class="caption">
+<img src="figures/12-admin-db-diagnosis.png" class="r-plt" alt="Admin Console DB Diagnosis subtab displaying live row counts for the database tables and relational integrity audit status cards." width="100%"><p class="caption">
 Figure 12: Admin Console — DB Diagnosis summarizing live row counts
-across all nine database tables and relational integrity checks.
+across the database tables and relational integrity checks.
 </p>
 </div>
 </div>
 <div class="section level3">
-<h3 id="administrator-quick-reference-table">5.6 Administrator Quick-Reference Table<a class="anchor" aria-label="anchor" href="#administrator-quick-reference-table"></a>
+<h3 id="administrator-quick-reference-table">6.6 Administrator Quick-Reference Table<a class="anchor" aria-label="anchor" href="#administrator-quick-reference-table"></a>
 </h3>
 <table class="table">
 <colgroup>
@@ -881,44 +1076,54 @@ across all nine database tables and relational integrity checks.
 </colgroup>
 <thead><tr class="header">
 <th align="left">What do you want to do?</th>
-<th align="left">Open this Admin Console subtab</th>
+<th align="left">Open this area / subtab</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
+<td align="left">Validate new categories without gold standards &amp;
+promote unanimous cases</td>
+<td align="left"><strong>1. Development</strong></td>
+</tr>
+<tr class="even">
 <td align="left">Add a coder, reset a password, or unlock scales and
 sources</td>
-<td align="left"><strong>User Management</strong></td>
+<td align="left"><strong>Admin Console -&gt; User
+Management</strong></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">Link case texts to their sources</td>
-<td align="left"><strong>Case Texts &amp; Source
+<td align="left"><strong>Admin Console -&gt; Case Texts &amp; Source
 Assignment</strong></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">Add or edit citations, licenses, and coding
 protocols</td>
-<td align="left"><strong>Sources Directory</strong></td>
+<td align="left"><strong>Admin Console -&gt; Sources
+Directory</strong></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">Create a new scale or edit anchor examples</td>
-<td align="left"><strong>Scales Management</strong></td>
-</tr>
-<tr class="odd">
-<td align="left">Compare coder agreement across training runs</td>
-<td align="left"><strong>Reliability &amp; Progress</strong></td>
+<td align="left"><strong>Admin Console -&gt; Scales
+Management</strong></td>
 </tr>
 <tr class="even">
-<td align="left">Find and fix a single rating value</td>
-<td align="left"><strong>Edit Codings</strong></td>
+<td align="left">Compare coder agreement across training runs</td>
+<td align="left"><strong>Admin Console -&gt; Reliability &amp;
+Progress</strong></td>
 </tr>
 <tr class="odd">
+<td align="left">Find and fix a single rating value</td>
+<td align="left"><strong>Admin Console -&gt; Edit Codings</strong></td>
+</tr>
+<tr class="even">
 <td align="left">Export analysis-ready CSV data or upload CSV
 tables</td>
-<td align="left"><strong>Data &amp; Import/Export</strong></td>
+<td align="left"><strong>Admin Console -&gt; Data &amp;
+Import/Export</strong></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">Check table row counts and database health</td>
-<td align="left"><strong>DB Diagnosis</strong></td>
+<td align="left"><strong>Admin Console -&gt; DB Diagnosis</strong></td>
 </tr>
 </tbody>
 </table>

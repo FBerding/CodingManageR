@@ -42,7 +42,7 @@
   <ul class="dropdown-menu" aria-labelledby="dropdown-guides">
 <li><h6 class="dropdown-header" data-toc-skip>English</h6></li>
     <li><a class="dropdown-item" href="articles/CodingManageR.html">Installing and Launching CodingManageR</a></li>
-    <li><a class="dropdown-item" href="articles/introduction.html">Introduction to CodingManageR (3-Part Workflow)</a></li>
+    <li><a class="dropdown-item" href="articles/introduction.html">Introduction to CodingManageR (4-Part Workflow)</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Deutsch</h6></li>
     <li><a class="dropdown-item" href="articles/CodingManageR-de.html">Installation und Start von CodingManageR (Deutsch)</a></li>
@@ -79,19 +79,23 @@
 <li>
 <strong>Collaborate Across Locations on Large Projects (Shiny Server + MariaDB/MySQL — <code><a href="reference/run_app_server.html">run_app_server()</a></code>):</strong> For <strong>larger multi-user studies and multi-site consortia</strong>, CodingManageR connects strictly to a central <strong>MariaDB or MySQL server</strong> (for example behind Open Source Shiny Server) via a set-once <code>app.R</code> entrypoint. Coders and project administrators can sign in from <strong>different sites, departments, or partner universities</strong> to work simultaneously on one shared, role-protected database while tracking team-wide reliability in real time.</li>
 </ul>
-<p>Whether you run a single local study or coordinate an international coding team, <strong>CodingManageR</strong> combines stratified gold-standard training pools, 16 established reliability metrics, transparent source and license tracking, bulk CSV import/export, and a bilingual (English/German) interface with an interactive in-app tour.</p>
+<p>Whether you run a single local study or coordinate an international coding team, <strong>CodingManageR</strong> guides your workflow across four integrated phases—initial project setup, category development without prior gold standards, coder training &amp; live coding, and team administration—with 16 established reliability metrics, transparent source and license tracking, bulk CSV import/export, and a bilingual (English/German) interface with an interactive in-app tour.</p>
 <div class="section level2">
 <h2 id="core-features">Core Features<a class="anchor" aria-label="anchor" href="#core-features"></a>
 </h2>
 <ul>
 <li>
-<strong>Balanced Coder Training</strong>: Practice with reference texts that cover every level of a rating scale.</li>
+<strong>Category Development (<code>1. Development</code>)</strong>: Validate new coding categories without pre-existing codings or gold standards using blind multi-rater reliability sessions (sequential in SQLite, parallel in MySQL/MariaDB) with automatic multi-rater and pairwise metrics (suppressed when fewer than 2 coders have rated).</li>
+<li>
+<strong>One-Click Gold-Standard Promotion</strong>: Administrators can preview and promote unanimously coded cases (100% agreement across at least 2 coders) directly from development sessions into the gold-standard pool with explicit skip/overwrite conflict handling.</li>
+<li>
+<strong>Balanced Coder Training (<code>2. Training</code>)</strong>: Practice with reference texts that cover every level of a rating scale.</li>
 <li>
 <strong>16 Reliability Metrics</strong>: Check agreement between a coder and reference answers with 16 standard statistics. These include Cohen’s Kappa, Krippendorff’s Alpha, Gwet’s AC1 and AC2, Iota2, Kendall’s W, and Macro F1.</li>
 <li>
-<strong>Training Reports and Downloads</strong>: View a case-by-case comparison after each training session and download the results as a spreadsheet file.</li>
+<strong>Full-Text Reports and CSV Downloads</strong>: View case-by-case comparisons after training or development sessions and download full-text spreadsheet reports including source citations and ratings.</li>
 <li>
-<strong>Guided Live Coding</strong>: Read case texts and select scores with a simple slider and live level definitions.</li>
+<strong>Guided Live Coding (<code>3. Coding</code>)</strong>: Read case texts and select scores with a simple slider and live level definitions.</li>
 <li>
 <strong>Automatic Case Filtering</strong>: Skip already-coded texts and reference training cases automatically during live coding.</li>
 <li>
@@ -174,7 +178,7 @@
 <td align="left"><strong><a href="https://fberding.github.io/CodingManageR/articles/introduction.html">Get started: Introduction to CodingManageR ↗</a></strong></td>
 <td align="center">EN</td>
 <td align="center"><a href="https://fberding.github.io/CodingManageR/articles/introduction.html"><img src="https://img.shields.io/badge/Read_Online-Get_Started_%E2%86%92-33418F?style=for-the-badge" alt="Open Get Started"></a></td>
-<td align="left">Complete 3-part workflow covering initial project setup (sources, scales, texts), coder training &amp; live coding, and team administration.</td>
+<td align="left">Complete 4-part workflow covering initial project setup (sources, scales, texts), category development (reliability sessions &amp; gold-standard promotion), training &amp; coding, and team administration.</td>
 <td align="left"><code><a href="articles/introduction.html">vignette("introduction", package = "CodingManageR")</a></code></td>
 </tr>
 <tr>
@@ -188,7 +192,7 @@
 <td align="left"><strong><a href="https://fberding.github.io/CodingManageR/articles/introduction-de.html">Einführung in CodingManageR (Deutsch) ↗</a></strong></td>
 <td align="center">DE</td>
 <td align="center"><a href="https://fberding.github.io/CodingManageR/articles/introduction-de.html"><img src="https://img.shields.io/badge/Online_lesen-Einf%C3%BChrung_(DE)_%E2%86%92-33418F?style=for-the-badge" alt="Deutsch: Einführung öffnen"></a></td>
-<td align="left">Vollständiger 3-teiliger Leitfaden auf Deutsch: Projekteinrichtung (Quellen, Skalen, Falltexte), Kodierschulung &amp; Feldkodierung sowie Team-Administration.</td>
+<td align="left">Vollständiger 4-teiliger Leitfaden auf Deutsch: Projekteinrichtung (Quellen, Skalen, Falltexte), Kategorien-Entwicklung (Reliabilitäts-Sessions &amp; Goldstandard-Übernahme), Schulung &amp; Kodierung sowie Team-Administration.</td>
 <td align="left"><code><a href="articles/introduction-de.html">vignette("introduction-de", package = "CodingManageR")</a></code></td>
 </tr>
 <tr>

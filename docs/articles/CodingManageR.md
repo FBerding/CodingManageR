@@ -346,7 +346,7 @@ sudo systemctl restart shiny-server
 ```
 
 Open `http://<server-ip>:3838/codingmanager/` in a web browser. On the
-first visit, CodingManageR creates all 9 database tables in MariaDB
+first visit, CodingManageR creates all 14 database tables in MariaDB
 automatically. It also creates the `admin` account with token
 `geheim123`. Sign in and change that password right away.
 

@@ -24,7 +24,7 @@ MySQL or MariaDB database pool."><meta property="og:image" content="https://fber
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-guides" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guides</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-guides"><li><h6 class="dropdown-header" data-toc-skip>English</h6></li>
     <li><a class="dropdown-item" href="../articles/CodingManageR.html">Installing and Launching CodingManageR</a></li>
-    <li><a class="dropdown-item" href="../articles/introduction.html">Introduction to CodingManageR (3-Part Workflow)</a></li>
+    <li><a class="dropdown-item" href="../articles/introduction.html">Introduction to CodingManageR (4-Part Workflow)</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Deutsch</h6></li>
     <li><a class="dropdown-item" href="../articles/CodingManageR-de.html">Installation und Start von CodingManageR (Deutsch)</a></li>
@@ -69,16 +69,16 @@ MySQL or MariaDB database pool.</p>
 
 <dl><dt id="arg-config">config<a class="anchor" aria-label="anchor" href="#arg-config"></a></dt>
 <dd><p>Optional named list of MySQL/MariaDB connection parameters
-passed to <code><a href="get_db_pool.html">get_db_pool()</a></code> (<code>host</code>, <code>port</code>, <code>user</code>, <code>password</code>, <code>dbname</code>,
-<code>minSize</code>, <code>maxSize</code>, <code>idleTimeout</code>). When <code>NULL</code> (default, recommended for
-server deployments), credentials are read from <code>.Renviron</code>.</p></dd>
+(<code>host</code>, <code>port</code>, <code>user</code>, <code>password</code>, <code>dbname</code>, <code>minSize</code>, <code>maxSize</code>,
+<code>idleTimeout</code>). When <code>NULL</code> (default, recommended for server deployments),
+credentials are read from <code>.Renviron</code>.</p></dd>
 
 
 <dt id="arg-empty">empty<a class="anchor" aria-label="anchor" href="#arg-empty"></a></dt>
-<dd><p>Logical passed to <code><a href="seed_initial_data.html">seed_initial_data()</a></code> when initializing a
-brand-new database. Defaults to <code>TRUE</code>. When omitted, the optional
-<code>CODINGMANAGER_EMPTY</code> environment variable is consulted before falling back
-to <code>TRUE</code>.</p></dd>
+<dd><p>Logical controlling whether a brand-new database starts with
+only minimal accounts (<code>TRUE</code>, default) or demonstration sample data
+(<code>FALSE</code>). When omitted, the optional <code>CODINGMANAGER_EMPTY</code> environment
+variable is consulted before falling back to <code>TRUE</code>.</p></dd>
 
 
 <dt id="arg-max-upload-size-gb">max_upload_size_gb<a class="anchor" aria-label="anchor" href="#arg-max-upload-size-gb"></a></dt>
