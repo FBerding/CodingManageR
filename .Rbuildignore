@@ -16,3 +16,6 @@
 ^tools$
 ^public$
 ^LICENSE\.md$
+^test_abc$
+^.*\.sqlite$
+^.*\.sqlite-.*$

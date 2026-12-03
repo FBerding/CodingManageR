@@ -100,7 +100,7 @@ Four illustrated, step-by-step vignettes (**English** and **German**) ship with 
 
 ## Citation & License
 
-**CodingManageR** is licensed under the **[GNU General Public License v3.0 (GPL-3)](LICENSE.md)**. Copyright (C) Florian Berding.
+**CodingManageR** is licensed under the **[GNU General Public License v3.0 (GPL-3)](https://fberding.github.io/CodingManageR/LICENSE.html)**. Copyright (C) Florian Berding.
 
 ```{r citation, eval = FALSE}
 citation("CodingManageR")

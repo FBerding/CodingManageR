@@ -280,7 +280,7 @@ EXIT;
 ### 4.4 Step 4: Install Shiny Server Open Source
 
 Download and install Shiny Server (check the official [Posit Shiny
-Server download page](https://posit.co/download/shiny-server/) for the
+Server documentation](https://docs.posit.co/shiny-server/) for the
 latest version number if needed):
 
 ``` bash

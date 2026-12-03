@@ -4,3 +4,6 @@
 .Ruserdata
 cobertura.xml
 *.Rcheck/
+test_abc
+*.sqlite
+*.sqlite-*
