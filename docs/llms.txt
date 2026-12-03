@@ -149,7 +149,7 @@ corresponding vignette directly in your browser:
 ## Citation & License
 
 **CodingManageR** is licensed under the **[GNU General Public License
-v3.0 (GPL-3)](https://fberding.github.io/CodingManageR/LICENSE.md)**.
+v3.0 (GPL-3)](https://fberding.github.io/CodingManageR/LICENSE.html)**.
 Copyright (C) Florian Berding.
 
 ``` r
