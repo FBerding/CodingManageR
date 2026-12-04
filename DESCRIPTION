@@ -4,7 +4,7 @@ Version: 1.0.0
 Authors@R:
     person(given = "Florian", family = "Berding",
            email = "florian.berding@uni-hamburg.de",
-           role = c("aut", "cre", "cph"),
+           role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-3593-1695"))
 Description: A multi-user R Shiny web application and training portal for
     qualitative text coding across ordinal scales. Supports local SQLite
