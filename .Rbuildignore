@@ -17,5 +17,6 @@
 ^public$
 ^LICENSE\.md$
 ^test_abc$
+^test_abc/
 ^.*\.sqlite$
 ^.*\.sqlite-.*$
