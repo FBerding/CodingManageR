@@ -7,7 +7,7 @@ Authors@R:
            role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-3593-1695"))
 Description: A multi-user R Shiny web application and training portal for
-    qualitative text coding across ordinal scales. Supports local SQLite
+    qualitative text coding across discrete scales. Supports local SQLite
     databases for single-user desktop sessions as well as pooled
     MySQL/MariaDB connections for Open Source Shiny Server deployments.
     Provides blind multi-rater category development sessions with unanimous
