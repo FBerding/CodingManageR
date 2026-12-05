@@ -2,7 +2,7 @@
 
 ## Authors
 
-- **Florian Berding**. Author, maintainer, copyright holder.
+- **Florian Berding**. Author, maintainer.
   [](https://orcid.org/0000-0002-3593-1695)
 
 ## Citation
