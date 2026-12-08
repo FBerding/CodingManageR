@@ -393,17 +393,76 @@ build_coding_search_table_ui <- function(ns, page_df, lang = "en") {
       class = "table table-hover align-middle bg-white mb-0",
       tags$thead(
         tags$tr(
-          tags$th(style = "width: 90px;", tr("admin.col_rating_id", lang)),
-          tags$th(tr("admin.col_case_text", lang)),
-          tags$th(style = "width: 170px;", tr("admin.col_scale", lang)),
-          tags$th(style = "width: 120px;", tr("admin.col_coder", lang)),
-          tags$th(class = "text-center", style = "width: 130px;", tr("admin.col_type", lang)),
-          tags$th(class = "text-center", style = "width: 110px;", tr("admin.col_rating_value", lang)),
-          tags$th(style = "width: 145px;", tr("admin.col_timestamp", lang)),
-          tags$th(class = "text-end", style = "width: 135px;", tr("common.actions", lang))
+          tags$th(scope = "col", style = "width: 90px;", tr("admin.col_rating_id", lang)),
+          tags$th(scope = "col", tr("admin.col_case_text", lang)),
+          tags$th(scope = "col", style = "width: 170px;", tr("admin.col_scale", lang)),
+          tags$th(scope = "col", style = "width: 120px;", tr("admin.col_coder", lang)),
+          tags$th(scope = "col", class = "text-center", style = "width: 130px;", tr("admin.col_type", lang)),
+          tags$th(scope = "col", class = "text-center", style = "width: 110px;", tr("admin.col_rating_value", lang)),
+          tags$th(scope = "col", style = "width: 145px;", tr("admin.col_timestamp", lang)),
+          tags$th(scope = "col", class = "text-end", style = "width: 135px;", tr("common.actions", lang))
         )
       ),
       tags$tbody(rows)
+    )
+  )
+}
+
+#' Build Generic Accessible Pagination Bar
+#'
+#' Generates localized pagination controls (first, previous, direct page jump,
+#' next, last) with customizable Shiny input prefixes and WCAG 2.1 AA semantics.
+#'
+#' @param ns A Shiny namespace function (`session$ns`).
+#' @param prefix Character scalar prefix for button/input IDs (e.g. `"cs"`).
+#' @param total_rows Integer total count of filtered rows.
+#' @param cur_page Integer current 1-based page number.
+#' @param tot_pages Integer total number of pages.
+#' @param page_size Integer number of records per page. Defaults to `25L`.
+#' @param lang Character language code (`"de"` or `"en"`).
+#'
+#' @return A Shiny UI tag containing pagination controls, or `NULL` when
+#'   `total_rows <= 0`.
+#' @keywords internal
+#' @noRd
+build_pagination_bar_ui <- function(ns, prefix, total_rows, cur_page, tot_pages, page_size = 25L, lang = "en") {
+  if (is.null(total_rows) || total_rows <= 0L) return(NULL)
+
+  page_size <- max(1L, as.integer(page_size))
+  tot_pages <- max(1L, as.integer(tot_pages))
+  cur_page <- max(1L, min(as.integer(cur_page), tot_pages))
+  start_idx <- (cur_page - 1L) * page_size + 1L
+  end_idx <- min(as.integer(total_rows), cur_page * page_size)
+
+  div(
+    class = "d-flex flex-wrap justify-content-between align-items-center gap-3 cm-pagination-bar mt-3",
+    div(
+      class = "text-muted small",
+      tags$strong(tr("common.showing_entries", lang, start_idx, end_idx, as.integer(total_rows))),
+      paste0(" (", tr("common.page_x_of_y", lang, cur_page, tot_pages), ")")
+    ),
+    tags$nav(
+      `aria-label` = tr("common.page_label", lang),
+      class = "d-flex align-items-center gap-2",
+      actionButton(ns(paste0("btn_", prefix, "_first")), "\u00ab", class = "btn-sm btn-outline-secondary", `aria-label` = tr("common.first_page", lang), title = tr("common.first_page", lang), disabled = if (cur_page <= 1L) "disabled" else NULL),
+      actionButton(ns(paste0("btn_", prefix, "_prev")), paste0("\u2039 ", tr("common.previous", lang)), class = "btn-sm btn-outline-primary", `aria-label` = tr("common.prev_page", lang), disabled = if (cur_page <= 1L) "disabled" else NULL),
+      div(
+        class = "d-flex align-items-center gap-1",
+        tags$input(
+          id = ns(paste0("input_", prefix, "_jump_page")),
+          type = "number",
+          class = "form-control form-control-sm text-center",
+          style = "width: 65px; display: inline-block;",
+          `aria-label` = tr("common.page_label", lang),
+          value = cur_page,
+          min = 1L,
+          max = tot_pages,
+          onchange = sprintf("Shiny.setInputValue('%s', this.value, {priority: 'event'});", ns(paste0("trigger_jump_", prefix, "_page")))
+        ),
+        span(class = "small text-muted", paste0("/ ", tot_pages))
+      ),
+      actionButton(ns(paste0("btn_", prefix, "_next")), paste0(tr("common.next", lang), " \u203a"), class = "btn-sm btn-outline-primary", `aria-label` = tr("common.next_page", lang), disabled = if (cur_page >= tot_pages) "disabled" else NULL),
+      actionButton(ns(paste0("btn_", prefix, "_last")), "\u00bb", class = "btn-sm btn-outline-secondary", `aria-label` = tr("common.last_page", lang), title = tr("common.last_page", lang), disabled = if (cur_page >= tot_pages) "disabled" else NULL)
     )
   )
 }
@@ -433,40 +492,7 @@ build_coding_search_table_ui <- function(ns, page_df, lang = "en") {
 #' @keywords internal
 #' @noRd
 build_coding_search_pagination_ui <- function(ns, total_rows, cur_page, tot_pages, page_size = 25, lang = "en") {
-  if (is.null(total_rows) || total_rows <= 0) return(NULL)
-
-  start_idx <- (cur_page - 1L) * page_size + 1L
-  end_idx <- min(total_rows, cur_page * page_size)
-
-  div(
-    class = "d-flex flex-wrap justify-content-between align-items-center gap-3 cm-pagination-bar",
-    div(
-      class = "text-muted small",
-      tags$strong(tr("common.showing_entries", lang, start_idx, end_idx, total_rows)),
-      paste0(" (", tr("common.page_x_of_y", lang, cur_page, tot_pages), ")")
-    ),
-    div(
-      class = "d-flex align-items-center gap-2",
-      actionButton(ns("btn_cs_first"), "\u00ab", class = "btn-sm btn-outline-secondary", disabled = if (cur_page <= 1) "disabled" else NULL),
-      actionButton(ns("btn_cs_prev"), paste0("\u2039 ", tr("common.previous", lang)), class = "btn-sm btn-outline-primary", disabled = if (cur_page <= 1) "disabled" else NULL),
-      div(
-        class = "d-flex align-items-center gap-1",
-        tags$input(
-          id = ns("input_cs_jump_page"),
-          type = "number",
-          class = "form-control form-control-sm text-center",
-          style = "width: 65px; display: inline-block;",
-          value = cur_page,
-          min = 1,
-          max = tot_pages,
-          onchange = sprintf("Shiny.setInputValue('%s', this.value, {priority: 'event'});", ns("trigger_jump_cs_page"))
-        ),
-        span(class = "small text-muted", paste0("/ ", tot_pages))
-      ),
-      actionButton(ns("btn_cs_next"), paste0(tr("common.next", lang), " \u203a"), class = "btn-sm btn-outline-primary", disabled = if (cur_page >= tot_pages) "disabled" else NULL),
-      actionButton(ns("btn_cs_last"), "\u00bb", class = "btn-sm btn-outline-secondary", disabled = if (cur_page >= tot_pages) "disabled" else NULL)
-    )
-  )
+  build_pagination_bar_ui(ns, "cs", total_rows, cur_page, tot_pages, page_size = page_size, lang = lang)
 }
 
 #' Format Integer with Locale-Aware Separators
@@ -494,4 +520,63 @@ format_int_locale <- function(x, lang = "en") {
   big_m <- if (is_de) "." else ","
   dec_m <- if (is_de) "," else "."
   format(round(num, 0), big.mark = big_m, decimal.mark = dec_m, trim = TRUE, scientific = FALSE)
+}
+
+#' Return Colorblind-Safe Okabe-Ito Palette for Plots
+#'
+#' Provides a deterministic, WCAG-friendly Okabe-Ito color vector distinguishable
+#' across deuteranopia, protanopia, and tritanopia.
+#'
+#' @return Named character vector of hex colors.
+#' @keywords internal
+#' @noRd
+cm_okabe_ito_palette <- function() {
+  c(
+    blue = "#0072B2",
+    orange = "#E69F00",
+    bluish_green = "#009E73",
+    vermilion = "#D55E00",
+    reddish_purple = "#CC79A7",
+    sky_blue = "#56B4E9",
+    neutral = "#64748B"
+  )
+}
+
+#' Build Localized Screen-Reader Alt Text for Reliability Plots
+#'
+#' Generates a concise, data-driven `alt` summary (item count, min, max, mean)
+#' so screen-reader users receive meaningful quantitative summaries for charts.
+#'
+#' @param title Character plot/metric title.
+#' @param values Numeric vector of plotted values (`NA` values are ignored).
+#' @param n_items Integer number of sessions or coders shown.
+#' @param is_pct Logical; whether values are percentages (`0..100`).
+#' @param lang Character language code (`"de"` or `"en"`).
+#' @param empty_msg Optional localized message returned when `n_items == 0` or
+#'   no finite values exist.
+#'
+#' @return Character scalar suitable for Shiny `renderPlot(..., alt = ...)`.
+#' @keywords internal
+#' @noRd
+build_plot_alt_text <- function(title, values, n_items = 0L, is_pct = FALSE, lang = "en", empty_msg = NULL) {
+  vals <- suppressWarnings(as.numeric(values))
+  vals <- vals[is.finite(vals)]
+  n_int <- suppressWarnings(as.integer(n_items))
+  if (is.na(n_int) || n_int <= 0L || length(vals) == 0L) {
+    if (!is.null(empty_msg) && nzchar(as.character(empty_msg))) {
+      return(as.character(empty_msg))
+    }
+    return(tr("a11y.plot_alt_empty", lang, as.character(title)))
+  }
+
+  fmt <- if (isTRUE(is_pct)) function(v) sprintf("%.1f%%", v) else function(v) sprintf("%.2f", v)
+  tr(
+    "a11y.plot_alt_summary",
+    lang,
+    as.character(title),
+    n_int,
+    fmt(min(vals)),
+    fmt(max(vals)),
+    fmt(mean(vals))
+  )
 }

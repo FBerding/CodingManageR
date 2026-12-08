@@ -144,12 +144,49 @@ validate_import_schema <- function(target_table, df, lang = "en") {
 #' }
 #' @keywords internal
 #' @noRd
+#' Neutralize Spreadsheet Formula Prefixes in Character Columns Prior to CSV Export
+#'
+#' Prefixes character/factor values starting with `=`, `+`, `-`, `@`, tab, or
+#' carriage return with a single quote (`'`) so spreadsheet applications cannot
+#' evaluate untrusted text as formulas. Numeric columns remain unmodified.
+#'
+#' @param df A `data.frame` to sanitize.
+#' @return A `data.frame` safe for spreadsheet CSV export.
+#' @keywords internal
+#' @noRd
+sanitize_csv_dataframe <- function(df) {
+  if (is.null(df) || !is.data.frame(df) || nrow(df) == 0L || ncol(df) == 0L) return(df)
+  for (j in seq_len(ncol(df))) {
+    col <- df[[j]]
+    if (is.factor(col)) col <- as.character(col)
+    if (is.character(col)) {
+      bad <- !is.na(col) & grepl("^[=+\\-@\t\r]", col)
+      if (any(bad)) {
+        col[bad] <- paste0("'", col[bad])
+      }
+      df[[j]] <- col
+    }
+  }
+  df
+}
+
 export_table_to_csv <- function(con, table_name) {
-  if (is.null(con) || is.null(table_name) || table_name == "") {
+  if (is.null(con) || is.null(table_name) || !nzchar(as.character(table_name)[1])) {
     return("")
   }
 
-  safe_name <- gsub("[^a-zA-Z0-9_]", "", table_name)
+  # Strict allowlist: never allow exporting credential table user_tokens
+  allowed_tables <- c(
+    "scale_definitions", "texts", "sources", "user_ratings", "coding_training",
+    "user_source_permissions", "user_coding_source_permissions", "user_scale_permissions",
+    "reliability_sessions", "reliability_session_items", "reliability_session_ratings",
+    "reliability_session_metrics", "reliability_session_pairwise"
+  )
+  safe_name <- as.character(table_name)[1]
+  if (!safe_name %in% allowed_tables) {
+    return("")
+  }
+
   df <- tryCatch({
     dbGetQuery(con, paste0("SELECT * FROM ", safe_name))
   }, error = function(e) data.frame())
@@ -161,6 +198,7 @@ export_table_to_csv <- function(con, table_name) {
     return(paste(cols, collapse = ";"))
   }
 
+  df <- sanitize_csv_dataframe(df)
   raw_conn <- rawConnection(raw(0), "w")
   on.exit(close(raw_conn), add = TRUE)
   write.table(df, file = raw_conn, sep = ";", dec = ",", row.names = FALSE, na = "", quote = TRUE)
@@ -298,7 +336,7 @@ fetch_consolidated_master_export <- function(con, scale_ids = NULL, source_ids =
 #' @keywords internal
 write_utf8_semicolon_csv <- function(df, file) {
   write.table(
-    df,
+    sanitize_csv_dataframe(df),
     file = file,
     sep = ";",
     dec = ",",

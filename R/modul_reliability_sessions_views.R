@@ -405,7 +405,13 @@ rel_sessions_build_coding_ui <- function(lang, ctx) {
               tags$span(class = "text-muted small font-monospace", tr("common.case_number", lang, tid))
             ),
             hr(),
-            div(class = "cm-case-text", as.character(item$text[1])),
+            div(
+              class = "cm-case-text",
+              tabindex = "-1",
+              role = "region",
+              `aria-label` = tr("coding.text_content", lang),
+              as.character(item$text[1])
+            ),
             hr(),
             div(
               class = "d-flex flex-wrap justify-content-between align-items-center text-muted small gap-2",
@@ -447,8 +453,11 @@ rel_sessions_build_coding_ui <- function(lang, ctx) {
               step = 1L,
               width = "100%"
             ),
+            p(class = "small text-muted mb-2", tr("a11y.kbd_coding_hint", lang, as.integer(max_v))),
             div(
-              class = "cm-surface-subtle mt-3 mb-3",
+              class = "cm-surface-subtle mt-2 mb-3",
+              role = "status",
+              `aria-live` = "polite",
               tags$div(class = "small fw-semibold text-muted mb-1", tr("examples.definition_label", lang)),
               p(class = "mb-0 fw-semibold", style = "font-size: 0.92rem;", textOutput(ns("coding_level_anchor_text")))
             ),

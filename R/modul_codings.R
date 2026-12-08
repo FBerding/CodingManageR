@@ -461,7 +461,13 @@ kodierungenServer <- function(id, db_con, user_id_reactive = NULL, username_reac
                     tags$span(class = "text-muted small font-monospace", tr("common.case_number", lang, as.integer(fall$text_id)))
                   ),
                   hr(),
-                  div(class = "cm-case-text", fall$text),
+                  div(
+                    class = "cm-case-text",
+                    tabindex = "-1",
+                    role = "region",
+                    `aria-label` = tr("coding.text_content", lang),
+                    fall$text
+                  ),
                   hr(),
                   div(
                     class = "d-flex flex-wrap justify-content-between align-items-center text-muted small gap-2",
@@ -491,8 +497,11 @@ kodierungenServer <- function(id, db_con, user_id_reactive = NULL, username_reac
                   hr(),
                   sliderInput(ns("bewertung_slider"), tr("coding.slider_label", lang, kat_lbl, max_bewertung_wert()),
                               min = 0, max = max_bewertung_wert(), value = slider_val, step = 1),
+                  p(class = "small text-muted mb-2", tr("a11y.kbd_coding_hint", lang, as.integer(max_bewertung_wert()))),
                   div(
-                    class = "cm-surface-subtle mt-3 mb-3",
+                    class = "cm-surface-subtle mt-2 mb-3",
+                    role = "status",
+                    `aria-live` = "polite",
                     tags$div(class = "small fw-semibold text-muted mb-1", tr("examples.definition_label", lang)),
                     p(class = "mb-0 fw-semibold", style = "font-size: 0.92rem;", textOutput(ns("wert_definition")))
                   ),
@@ -588,7 +597,11 @@ kodierungenServer <- function(id, db_con, user_id_reactive = NULL, username_reac
     output$wert_definition <- renderText({
       lang <- get_lang()
       req(input$bewertung_slider, input$gewaehlte_kategorie)
-      ziel_spalte <- paste0("def_n_", as.integer(input$bewertung_slider))
+      slider_idx <- suppressWarnings(as.integer(input$bewertung_slider))
+      if (is.na(slider_idx) || slider_idx < 0L || slider_idx > 5L) {
+        return(tr("common.no_description", lang))
+      }
+      ziel_spalte <- paste0("def_n_", slider_idx)
 
       res <- tryCatch({
         dbGetQuery(db_con, sprintf("SELECT %s FROM scale_definitions WHERE scale_id = ?", ziel_spalte), params = list(as.integer(input$gewaehlte_kategorie)))
@@ -623,10 +636,27 @@ kodierungenServer <- function(id, db_con, user_id_reactive = NULL, username_reac
     })
 
     observeEvent(input$start_kodierung_btn, {
+      lang <- get_lang()
       req(input$gewaehlte_kategorie, input$gewaehlte_quelle)
 
+      u_info <- get_user_info()
+      is_adm <- identical(u_info$permissions, "admin")
       f_modus <- ifelse(is.null(input$fall_filter_modus), "alle", input$fall_filter_modus)
-      t_quelle_id <- if (f_modus == "quelle" && !is.null(input$gewaehlte_text_quelle)) as.integer(input$gewaehlte_text_quelle) else NULL
+      t_quelle_id <- if (f_modus == "quelle" && !is.null(input$gewaehlte_text_quelle)) suppressWarnings(as.integer(input$gewaehlte_text_quelle)) else NULL
+      kodier_quelle_id <- suppressWarnings(as.integer(input$gewaehlte_quelle))
+
+      # Server-side scale, coding-source, and text-source authorization before starting live coding
+      if (!is_adm) {
+        perm_scales <- as.character(get_permitted_kategorien_liste())
+        perm_coding_src <- as.integer(get_user_permitted_coding_sources_db(db_con, u_info$id, is_admin = FALSE))
+        perm_text_src <- ermittle_erlaubte_quellen(u_info$id)
+        if (!as.character(input$gewaehlte_kategorie) %in% perm_scales ||
+            is.na(kodier_quelle_id) || !kodier_quelle_id %in% perm_coding_src ||
+            (!is.null(t_quelle_id) && !is.na(t_quelle_id) && !is.null(perm_text_src) && !(t_quelle_id %in% as.integer(perm_text_src)))) {
+          showNotification(tr("coding.err_unauthorized_or_range", lang), type = "error")
+          return()
+        }
+      }
 
       aktiver_filter_modus(f_modus)
       aktive_text_quelle_id(t_quelle_id)
@@ -638,7 +668,6 @@ kodierungenServer <- function(id, db_con, user_id_reactive = NULL, username_reac
         aktive_text_quelle_info(NULL)
       }
 
-      kodier_quelle_id <- as.integer(input$gewaehlte_quelle)
       q_df <- dbGetQuery(db_con, "SELECT source_id, Kurzreferenz, Referenz, Lizenz FROM sources WHERE source_id = ?", params = list(kodier_quelle_id))
       if (nrow(q_df) > 0) {
         aktive_quelle_info(q_df[1, ])
@@ -667,13 +696,27 @@ kodierungenServer <- function(id, db_con, user_id_reactive = NULL, username_reac
       fall <- aktueller_fall()
       req(fall, input$bewertung_slider, input$gewaehlte_quelle)
 
-      kodier_quelle_id <- as.integer(input$gewaehlte_quelle)
+      kodier_quelle_id <- suppressWarnings(as.integer(input$gewaehlte_quelle))
+      rating_val <- suppressWarnings(as.integer(input$bewertung_slider))
       u_info <- get_user_info()
+      is_adm <- identical(u_info$permissions, "admin")
+
+      # Server-side authorization & bounds verification before persisting a rating
+      permitted_scales <- get_permitted_kategorien_liste()
+      permitted_coding_sources <- get_user_permitted_coding_sources_db(db_con, u_info$id, is_admin = is_adm)
+      scale_max <- as.integer(max_bewertung_wert())
+      if (is.na(u_info$id) || is.na(kodier_quelle_id) || is.na(rating_val) ||
+          rating_val < 0L || rating_val > scale_max ||
+          (!is_adm && !as.character(input$gewaehlte_kategorie) %in% as.character(permitted_scales)) ||
+          (!is_adm && !kodier_quelle_id %in% as.integer(permitted_coding_sources))) {
+        showNotification(tr("coding.err_unauthorized_or_range", lang), type = "error")
+        return()
+      }
 
       dbExecute(db_con, "
         INSERT INTO user_ratings (user_id, text_id, kategorie, bewertung, typ, source_id)
         VALUES (?, ?, ?, ?, 'kodierung', ?);
-      ", params = list(u_info$id, fall$text_id, input$gewaehlte_kategorie, as.integer(input$bewertung_slider), kodier_quelle_id))
+      ", params = list(u_info$id, fall$text_id, input$gewaehlte_kategorie, rating_val, kodier_quelle_id))
 
       trigger_parent(trigger_parent() + 1)
 
@@ -681,6 +724,10 @@ kodierungenServer <- function(id, db_con, user_id_reactive = NULL, username_reac
       aktueller_fall(fall_daten)
       updateSliderInput(session, "bewertung_slider", value = 0)
       showNotification(tr("coding.save_success", lang, as.integer(fall$text_id)), type = "message")
+      if (!is.null(fall_daten) && nrow(fall_daten) > 0L && is.function(session$sendCustomMessage)) {
+        session$sendCustomMessage("cm_announce", list(text = tr("a11y.case_loaded", lang, as.integer(fall_daten$text_id[1]))))
+        session$sendCustomMessage("cm_focus_selector", list(selector = ".cm-case-text"))
+      }
     })
 
     observeEvent(input$back_to_select_btn, {
@@ -755,16 +802,41 @@ kodierungenServer <- function(id, db_con, user_id_reactive = NULL, username_reac
       lang <- get_lang()
       req(input$modal_beispiel_kategorie, input$modal_gewaehlte_stufe)
       beispiel_offset()
-      kat <- input$modal_beispiel_kategorie
-      st <- as.integer(input$modal_gewaehlte_stufe)
+      kat <- as.character(input$modal_beispiel_kategorie)
+      st <- suppressWarnings(as.integer(input$modal_gewaehlte_stufe))
+      if (is.na(st)) return(NULL)
       rand_fn <- get_rand_fn()
 
-      cnt_df <- dbGetQuery(db_con, "
+      # Restrict live-coding examples to permitted scales and text sources for non-admins
+      u_info <- get_user_info()
+      is_adm <- identical(u_info$permissions, "admin")
+      if (!is_adm && !(kat %in% as.character(get_permitted_kategorien_liste()))) {
+        return(div(class = "alert alert-warning text-center",
+                   h5(tr("examples.no_example_text", lang)),
+                   p(tr("coding.no_scales_unlocked", lang))))
+      }
+
+      perm_src <- if (is_adm) NULL else ermittle_erlaubte_quellen(u_info$id)
+      if (!is.null(perm_src) && length(perm_src) == 0L) {
+        return(div(class = "alert alert-warning text-center",
+                   h5(tr("examples.no_example_text", lang)),
+                   p(tr("admin.no_codings_found", lang))))
+      }
+
+      src_clause <- ""
+      sql_params <- list(kat, st)
+      if (!is.null(perm_src)) {
+        ph <- paste(rep("?", length(perm_src)), collapse = ",")
+        src_clause <- paste0(" AND t.source_id IN (", ph, ")")
+        sql_params <- c(sql_params, as.list(as.integer(perm_src)))
+      }
+
+      cnt_df <- dbGetQuery(db_con, paste0("
         SELECT COUNT(DISTINCT t.text_id) AS anz
         FROM texts t
         JOIN user_ratings r ON t.text_id = r.text_id
         WHERE r.typ IN ('kodierung', 'gold_standard') AND r.kategorie = ? AND r.bewertung = ?
-      ", params = list(kat, st))
+      ", src_clause), params = sql_params)
       n_verfuegbar <- if (nrow(cnt_df) > 0) as.integer(cnt_df$anz[1]) else 0
 
       if (n_verfuegbar == 0) {
@@ -773,7 +845,7 @@ kodierungenServer <- function(id, db_con, user_id_reactive = NULL, username_reac
             p(tr("admin.no_codings_found", lang))
         )
       } else {
-        bsp <- dbGetQuery(db_con, sprintf("
+        bsp <- dbGetQuery(db_con, paste0("
           SELECT DISTINCT t.text_id, t.text, t.source_id, r.typ AS bewertung_typ,
                  s.Kurzreferenz AS text_kurzreferenz,
                  s.Referenz AS text_referenz,
@@ -782,8 +854,7 @@ kodierungenServer <- function(id, db_con, user_id_reactive = NULL, username_reac
           JOIN user_ratings r ON t.text_id = r.text_id
           LEFT JOIN sources s ON t.source_id = s.source_id
           WHERE r.typ IN ('kodierung', 'gold_standard') AND r.kategorie = ? AND r.bewertung = ?
-          ORDER BY %s LIMIT 1
-        ", rand_fn), params = list(kat, st))
+        ", src_clause, sprintf(" ORDER BY %s LIMIT 1", rand_fn)), params = sql_params)
 
         is_gold <- !is.null(bsp$bewertung_typ) && bsp$bewertung_typ[1] == "gold_standard"
         typ_label <- if (is_gold) tr("admin.filter_type_gold", lang) else tr("admin.filter_type_kodierung", lang)

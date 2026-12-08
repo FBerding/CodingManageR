@@ -50,8 +50,19 @@ admin_register_import_export_server <- function(input, output, session, ctx) {
     get_table_pk_definition(tbl)
   }
 
+  allowed_import_tables <- c(
+    "user_tokens", "scale_definitions", "sources", "texts", "user_ratings",
+    "coding_training", "user_source_permissions", "user_coding_source_permissions",
+    "user_scale_permissions", "reliability_sessions", "reliability_session_items",
+    "reliability_session_ratings", "reliability_session_metrics", "reliability_session_pairwise"
+  )
+
   validiere_schema_und_starte_bestaetigung <- function(tabellen_name, neues_df) {
     lang <- get_lang()
+    if (is.null(tabellen_name) || !(as.character(tabellen_name) %in% allowed_import_tables)) {
+      showNotification(tr("common.safe_operation_error", lang), type = "error")
+      return(FALSE)
+    }
     tabelle_existiert <- dbExistsTable(db_con, tabellen_name)
     if (tabelle_existiert) {
       alte_spalten <- dbListFields(db_con, tabellen_name)
@@ -165,12 +176,47 @@ admin_register_import_export_server <- function(input, output, session, ctx) {
     mode <- if (!is.null(input$conflict_resolution_mode)) input$conflict_resolution_mode else "overwrite"
 
     tryCatch({
+      if (is.null(target$table) || !(as.character(target$table) %in% allowed_import_tables)) {
+        stop("Disallowed import target table.", call. = FALSE)
+      }
       df_to_process <- target$data
+      if (identical(target$table, "user_tokens") && nrow(df_to_process) > 0L) {
+        if ("permissions" %in% colnames(df_to_process)) {
+          perms_vec <- as.character(df_to_process$permissions)
+          if (any(is.na(perms_vec) | !(perms_vec %in% c("admin", "user")))) {
+            showNotification(tr("common.safe_operation_error", lang), type = "error", duration = 10)
+            return()
+          }
+        }
+        if ("token" %in% colnames(df_to_process)) {
+          raw_tokens <- as.character(df_to_process$token)
+          # Validate every non-hashed plaintext password against the same hygiene rules as UI forms
+          for (tok in raw_tokens) {
+            if (!is_password_hashed(tok)) {
+              pw_chk <- validate_password_input(tok)
+              if (!isTRUE(pw_chk$valid)) {
+                showNotification(tr(pw_chk$error_key, lang), type = "error", duration = 10)
+                return()
+              }
+            }
+          }
+          # Hash plaintext tokens on bulk CSV import while preserving existing Argon2id hashes
+          df_to_process$token <- vapply(
+            raw_tokens,
+            ensure_password_hashed,
+            character(1),
+            USE.NAMES = FALSE
+          )
+        }
+      }
       pk <- target$pk
       conflicts <- target$conflicts
 
       rows_added <- 0
       rows_updated <- 0
+
+      # Create rotated local SQLite backup before applying bulk import mutations
+      create_sqlite_backup_if_applicable(db_con)
 
       with_db_transaction(db_con, function(tx_con) {
         if (length(conflicts) > 0 && !is.null(pk)) {
@@ -200,6 +246,15 @@ admin_register_import_export_server <- function(input, output, session, ctx) {
       removeModal()
       pending_import(NULL)
 
+      actor_name <- if (is.function(ctx$aktiver_admin)) ctx$aktiver_admin() else "admin"
+      log_security_event(
+        db_con,
+        event_type = "csv_import",
+        actor_user = actor_name,
+        target_user = target$table,
+        details = sprintf("added=%d, updated=%d, mode=%s", as.integer(rows_added), as.integer(rows_updated), mode)
+      )
+
       if (target$table == "texts") texts_table_trigger(texts_table_trigger() + 1)
       if (target$table == "sources") {
         sources_trigger(sources_trigger() + 1)
@@ -221,8 +276,9 @@ admin_register_import_export_server <- function(input, output, session, ctx) {
       }
       showNotification(tr("admin.upload_success", lang, target$table, summary_txt), type = "message", duration = 8)
     }, error = function(e) {
+      safe_err <- format_safe_ui_error(e, lang, "csv_import")
       showNotification(
-        tr("admin.upload_tx_error", lang, target$table, e$message),
+        tr("admin.upload_tx_error", lang, target$table, safe_err),
         type = "error",
         duration = 15
       )
@@ -237,7 +293,7 @@ admin_register_import_export_server <- function(input, output, session, ctx) {
       data <- read.csv(input$upload_scales_file$datapath, stringsAsFactors = FALSE, sep = ";", fileEncoding = "UTF-8", blank.lines.skip = TRUE, strip.white = TRUE)
       data <- clean_columns(data)
       validiere_schema_und_starte_bestaetigung("scale_definitions", data)
-    }, error = function(e) { showNotification(paste0(tr("common.error", lang), ": ", e$message), type = "error") })
+    }, error = function(e) { showNotification(format_safe_ui_error(e, lang, "csv_upload_scales"), type = "error") })
   })
 
   observeEvent(input$upload_texts_file, {
@@ -269,7 +325,7 @@ admin_register_import_export_server <- function(input, output, session, ctx) {
       }
 
       validiere_schema_und_starte_bestaetigung("texts", data)
-    }, error = function(e) { showNotification(paste0(tr("common.error", lang), ": ", e$message), type = "error") })
+    }, error = function(e) { showNotification(format_safe_ui_error(e, lang, "csv_upload_texts"), type = "error") })
   })
 
   observeEvent(input$upload_sources_file, {
@@ -292,7 +348,7 @@ admin_register_import_export_server <- function(input, output, session, ctx) {
       }
 
       validiere_schema_und_starte_bestaetigung("sources", data)
-    }, error = function(e) { showNotification(paste0(tr("common.error", lang), ": ", e$message), type = "error") })
+    }, error = function(e) { showNotification(format_safe_ui_error(e, lang, "csv_upload_sources"), type = "error") })
   })
 
   observeEvent(input$upload_ratings_file, {
@@ -303,7 +359,7 @@ admin_register_import_export_server <- function(input, output, session, ctx) {
       data <- read.csv(input$upload_ratings_file$datapath, stringsAsFactors = FALSE, sep = ";", fileEncoding = "UTF-8", blank.lines.skip = TRUE, strip.white = TRUE)
       data <- clean_columns(data)
       validiere_schema_und_starte_bestaetigung("user_ratings", data)
-    }, error = function(e) { showNotification(paste0(tr("common.error", lang), ": ", e$message), type = "error") })
+    }, error = function(e) { showNotification(format_safe_ui_error(e, lang, "csv_upload_ratings"), type = "error") })
   })
 
   observeEvent(input$upload_training_file, {
@@ -314,15 +370,18 @@ admin_register_import_export_server <- function(input, output, session, ctx) {
       data <- read.csv(input$upload_training_file$datapath, stringsAsFactors = FALSE, sep = ";", fileEncoding = "UTF-8", blank.lines.skip = TRUE, strip.white = TRUE)
       data <- clean_columns(data)
       validiere_schema_und_starte_bestaetigung("coding_training", data)
-    }, error = function(e) { showNotification(paste0(tr("common.error", lang), ": ", e$message), type = "error") })
+    }, error = function(e) { showNotification(format_safe_ui_error(e, lang, "csv_upload_training"), type = "error") })
   })
 
   erzeuge_csv_download <- function(tabellen_name) {
+    allowed_export_tables <- c("scale_definitions", "texts", "sources", "user_ratings", "coding_training")
     downloadHandler(
       filename = function() { paste0(tabellen_name, "_export_", Sys.Date(), ".csv") },
       content = function(file) {
-        if (!is_admin_authorized()) stop("Unauthorized export request.", call. = FALSE)
-        data <- dbReadTable(db_con, tabellen_name)
+        if (!is_admin_authorized() || !tabellen_name %in% allowed_export_tables) {
+          stop("Unauthorized export request.", call. = FALSE)
+        }
+        data <- sanitize_csv_dataframe(dbReadTable(db_con, tabellen_name))
         write.csv2(data, file, row.names = FALSE, fileEncoding = "UTF-8")
       }
     )
@@ -333,6 +392,7 @@ admin_register_import_export_server <- function(input, output, session, ctx) {
     downloadHandler(
       filename = function() { paste0(tabellen_name, "_vorlage.csv") },
       content = function(file) {
+        if (!is_admin_authorized()) stop("Unauthorized template request.", call. = FALSE)
         cols <- tryCatch({
           dbListFields(db_con, tabellen_name)
         }, error = function(e) character(0))

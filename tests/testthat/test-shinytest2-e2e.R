@@ -254,6 +254,7 @@ test_that("E2E-4: Admin Console user creation, rating correction, and DB Diagnos
   app$set_inputs(
     `mod_admin-new_username` = "e2e_coder",
     `mod_admin-new_token` = "e2e_secret_2026",
+    `mod_admin-new_token_confirm` = "e2e_secret_2026",
     `mod_admin-new_permissions` = "user",
     `mod_admin-new_is_active` = TRUE
   )

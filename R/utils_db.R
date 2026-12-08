@@ -35,8 +35,411 @@ generate_security_token <- function(length = 12) {
   if (!is.numeric(length) || length <= 0) {
     stop("Parameter 'length' must be a positive integer.")
   }
+  n <- as.integer(length)
   chars <- c(letters, LETTERS, as.character(0:9))
-  paste0(sample(chars, length, replace = TRUE), collapse = "")
+  # Rejection sampling on sodium::random() avoids modulo bias (248 = 62 * 4)
+  out <- character(0)
+  while (length(out) < n) {
+    bytes <- as.integer(sodium::random(max(n * 2L, 16L)))
+    valid <- bytes[bytes < 248L]
+    if (length(valid) > 0L) {
+      out <- c(out, chars[(valid %% 62L) + 1L])
+    }
+  }
+  paste0(out[seq_len(n)], collapse = "")
+}
+
+#' Check Whether a Stored Credential Uses a libsodium Password Hash
+#'
+#' @param stored Character scalar read from `user_tokens.token`.
+#' @return Logical scalar (`TRUE` for Argon2id/Argon2i/scrypt libsodium hashes).
+#' @keywords internal
+#' @noRd
+is_password_hashed <- function(stored) {
+  is.character(stored) && length(stored) == 1L && !is.na(stored) &&
+    grepl("^\\$(argon2id|argon2i|7)\\$", stored)
+}
+
+#' Hash a Plaintext Password with libsodium (Argon2id + Random Salt)
+#'
+#' @param password Non-empty character scalar plaintext password.
+#' @return Character scalar containing the self-contained libsodium password hash.
+#' @keywords internal
+#' @noRd
+hash_password <- function(password) {
+  if (is.null(password) || length(password) != 1L || is.na(password) || !nzchar(as.character(password))) {
+    stop("Password must be a non-empty character scalar.")
+  }
+  sodium::password_store(as.character(password))
+}
+
+#' Validate a Newly Set or Updated Password and Confirmation
+#'
+#' Strictly checks raw password inputs without silent trimming: rejects empty or
+#' short values (< 4 characters), leading/trailing whitespace, control or
+#' invisible/problematic Unicode characters, and confirmation mismatches.
+#'
+#' @param password Character scalar primary password input.
+#' @param password_confirm Character scalar repeated confirmation input.
+#' @return Named list with logical scalar `valid` and character `error_key`
+#'   (`NULL` when valid, or an `admin.users.*` translation key when invalid).
+#' @keywords internal
+#' @noRd
+validate_new_password <- function(password, password_confirm) {
+  pw <- if (is.null(password) || length(password) == 0L || is.na(password[1])) "" else as.character(password[1])
+  pw_confirm <- if (is.null(password_confirm) || length(password_confirm) == 0L || is.na(password_confirm[1])) {
+    ""
+  } else {
+    as.character(password_confirm[1])
+  }
+
+  if (!nzchar(pw)) {
+    return(list(valid = FALSE, error_key = "admin.users.err_token_short"))
+  }
+  # Reject leading or trailing whitespace explicitly (never silently trim)
+  if (grepl("^[\\s\\p{Z}]|[\\s\\p{Z}]$", pw, perl = TRUE)) {
+    return(list(valid = FALSE, error_key = "admin.users.err_token_edge_whitespace"))
+  }
+  # Reject control, invisible/format, line-separator, and non-breaking space characters
+  if (grepl("[\\x00-\\x1F\\x7F\\p{C}\\p{Zl}\\p{Zp}\\x{00A0}\\x{1680}\\x{2000}-\\x{200A}\\x{202F}\\x{205F}\\x{3000}]", pw, perl = TRUE)) {
+    return(list(valid = FALSE, error_key = "admin.users.err_token_invalid_chars"))
+  }
+  if (nchar(pw) < 4L) {
+    return(list(valid = FALSE, error_key = "admin.users.err_token_short"))
+  }
+  if (!identical(pw, pw_confirm)) {
+    return(list(valid = FALSE, error_key = "admin.users.err_token_mismatch"))
+  }
+  list(valid = TRUE, error_key = NULL)
+}
+
+#' Ensure a Credential Value Is Hashed (Idempotent Helper for Seeding/Imports)
+#'
+#' @param val Character scalar password or existing libsodium hash.
+#' @return Character scalar libsodium hash (existing hash preserved as-is).
+#' @keywords internal
+#' @noRd
+ensure_password_hashed <- function(val) {
+  s <- if (is.null(val) || length(val) == 0L || is.na(val[1])) "" else as.character(val[1])
+  if (!nzchar(s) || is_password_hashed(s)) return(s)
+  hash_password(s)
+}
+
+#' Verify a Password Against a Stored Hash or Legacy Plaintext Credential
+#'
+#' Verifies libsodium hashes via `sodium::password_verify()` and legacy
+#' plaintext passwords via constant-time digest equality, signaling whether an
+#' automatic upgrade to Argon2id is required.
+#'
+#' @param stored Character scalar from `user_tokens.token`.
+#' @param password Character scalar entered by the user.
+#' @return Named list with logical scalars `valid` and `needs_upgrade`.
+#' @keywords internal
+#' @noRd
+verify_password <- function(stored, password) {
+  if (is.null(stored) || length(stored) != 1L || is.na(stored) || !nzchar(as.character(stored)) ||
+      is.null(password) || length(password) != 1L || is.na(password) || !nzchar(as.character(password))) {
+    return(list(valid = FALSE, needs_upgrade = FALSE))
+  }
+  s_val <- as.character(stored)
+  p_val <- as.character(password)
+
+  if (is_password_hashed(s_val)) {
+    ok <- tryCatch(isTRUE(sodium::password_verify(s_val, p_val)), error = function(e) FALSE)
+    return(list(valid = ok, needs_upgrade = FALSE))
+  }
+
+  # Legacy plaintext fallback: compare fixed-length BLAKE2b digests to avoid timing leaks
+  ok <- identical(
+    sodium::hash(charToRaw(s_val)),
+    sodium::hash(charToRaw(p_val))
+  )
+  list(valid = ok, needs_upgrade = ok)
+}
+
+#' Verify Login Credentials and Automatically Upgrade Legacy Plaintext Passwords
+#'
+#' Checks `password` against `user_row$token[1]` and, when a legacy plaintext
+#' password matches, immediately replaces it with a `sodium::password_store()`
+#' Argon2id hash in `user_tokens`.
+#'
+#' @param con Active `DBIConnection` or `pool::dbPool`.
+#' @param user_row 1-row `data.frame` containing `user_id` and `token`.
+#' @param password Character scalar password submitted at sign-in.
+#' @return Named list with logical scalars `valid` and `upgraded`.
+#' @keywords internal
+#' @noRd
+verify_and_upgrade_user_password <- function(con, user_row, password) {
+  if (is.null(user_row) || !is.data.frame(user_row) || nrow(user_row) == 0L) {
+    return(list(valid = FALSE, upgraded = FALSE))
+  }
+  res <- verify_password(user_row$token[1], password)
+  if (!isTRUE(res$valid)) {
+    return(list(valid = FALSE, upgraded = FALSE))
+  }
+
+  upgraded <- FALSE
+  if (isTRUE(res$needs_upgrade) && !is.null(con) && "user_id" %in% colnames(user_row)) {
+    upgraded <- tryCatch({
+      new_hash <- hash_password(password)
+      dbExecute(
+        con,
+        "UPDATE user_tokens SET token = ? WHERE user_id = ?",
+        params = list(new_hash, as.integer(user_row$user_id[1]))
+      )
+      TRUE
+    }, error = function(e) FALSE)
+  }
+
+  list(valid = TRUE, upgraded = upgraded)
+}
+
+# Lazily cached dummy Argon2id hash to equalize login timing for unknown usernames
+.cm_security_state <- new.env(parent = emptyenv())
+
+#' Run Dummy Argon2id Verification to Mitigate Username Timing Enumeration
+#' @keywords internal
+#' @noRd
+run_dummy_password_verify <- function(password) {
+  if (!exists("dummy_hash", envir = .cm_security_state, inherits = FALSE)) {
+    assign("dummy_hash", hash_password("cm_dummy_timing_guard_value"), envir = .cm_security_state)
+  }
+  dummy_h <- get("dummy_hash", envir = .cm_security_state, inherits = FALSE)
+  tryCatch(invisible(sodium::password_verify(dummy_h, as.character(password))), error = function(e) invisible(FALSE))
+}
+
+#' Evaluate Password Strength for Live UI Feedback
+#'
+#' @param password Character scalar password input.
+#' @return Named list with `score` (integer 0..4) and `level` (`"weak"`, `"medium"`, `"strong"`).
+#' @keywords internal
+#' @noRd
+evaluate_password_strength <- function(password) {
+  pw <- if (is.null(password) || length(password) == 0L || is.na(password[1])) "" else as.character(password[1])
+  if (!nzchar(pw)) return(list(score = 0L, level = "weak"))
+  score <- 0L
+  if (nchar(pw) >= 8L)  score <- score + 1L
+  if (nchar(pw) >= 12L) score <- score + 1L
+  if (grepl("[a-z]", pw) && grepl("[A-Z]", pw)) score <- score + 1L
+  if (grepl("[0-9]", pw) && grepl("[^A-Za-z0-9]", pw)) score <- score + 1L
+  lvl <- if (score >= 3L) "strong" else if (score >= 2L) "medium" else "weak"
+  list(score = score, level = lvl)
+}
+
+#' Check Whether an Admin Account Still Uses the Built-In Demo Password
+#'
+#' @param user_row 1-row `data.frame` containing `token` and `permissions`.
+#' @return Logical scalar (`TRUE` only if admin role and password verifies as `"geheim123"`).
+#' @keywords internal
+#' @noRd
+is_default_demo_admin_password <- function(user_row) {
+  if (is.null(user_row) || !is.data.frame(user_row) || nrow(user_row) == 0L) return(FALSE)
+  if (!identical(as.character(user_row$permissions[1]), "admin")) return(FALSE)
+  isTRUE(verify_password(user_row$token[1], "geheim123")$valid)
+}
+
+#' Check and Update Progressive Login Rate Limiting
+#'
+#' Tracks failed sign-in attempts per normalized username in memory with
+#' progressive cooldown windows (5+ failures -> 15s, 30s, 60s, max 300s).
+#'
+#' @param username Character scalar username.
+#' @param action One of `"check"`, `"fail"`, `"reset"`.
+#' @param state_env Optional environment for isolated state (defaults to package state).
+#' @param now Numeric timestamp in seconds (default `as.numeric(Sys.time())`).
+#' @return Named list with `blocked` (logical), `wait_seconds` (integer), and `failures` (integer).
+#' @keywords internal
+#' @noRd
+login_rate_limit <- function(username,
+                             action = c("check", "fail", "reset"),
+                             state_env = .cm_security_state,
+                             now = as.numeric(Sys.time())) {
+  action <- match.arg(action)
+  u_raw <- if (is.null(username) || length(username) == 0L || is.na(username[1])) "" else as.character(username[1])
+  key <- paste0("rl_", tolower(trimws(u_raw)))
+  if (!nzchar(sub("^rl_", "", key))) {
+    return(list(blocked = FALSE, wait_seconds = 0L, failures = 0L))
+  }
+
+  rec <- if (exists(key, envir = state_env, inherits = FALSE)) {
+    get(key, envir = state_env, inherits = FALSE)
+  } else {
+    list(failures = 0L, blocked_until = 0, last_attempt = now)
+  }
+
+  # Expire stale failure counters after 15 minutes of inactivity
+  if ((now - rec$last_attempt) > 900) {
+    rec <- list(failures = 0L, blocked_until = 0, last_attempt = now)
+  }
+
+  if (action == "reset") {
+    if (exists(key, envir = state_env, inherits = FALSE)) rm(list = key, envir = state_env)
+    return(list(blocked = FALSE, wait_seconds = 0L, failures = 0L))
+  }
+
+  if (action == "fail") {
+    rec$failures <- as.integer(rec$failures) + 1L
+    rec$last_attempt <- now
+    if (rec$failures >= 5L) {
+      # Progressive backoff: 15s, 30s, 60s, 120s, capped at 300s
+      cooldown <- min(300, 15 * (2 ^ (rec$failures - 5L)))
+      rec$blocked_until <- now + cooldown
+    }
+    assign(key, rec, envir = state_env)
+  }
+
+  remaining <- max(0L, as.integer(ceiling(rec$blocked_until - now)))
+  list(blocked = remaining > 0L, wait_seconds = remaining, failures = as.integer(rec$failures))
+}
+
+#' Format a Safe User-Facing Error Message While Logging Technical Details Server-Side
+#'
+#' @param e Condition or character error object.
+#' @param lang Language code (`"de"` or `"en"`).
+#' @param context Short server log context tag.
+#' @return Character scalar safe for display in browser notifications/modals.
+#' @keywords internal
+#' @noRd
+format_safe_ui_error <- function(e, lang = "en", context = "app") {
+  raw_msg <- if (inherits(e, "condition")) conditionMessage(e) else as.character(e)[1]
+  warning(sprintf("[CodingManageR:%s] %s", context, raw_msg), call. = FALSE)
+  tr("common.safe_operation_error", lang)
+}
+
+#' Ensure Optional Security Audit Log Table Exists
+#'
+#' Created lazily on first audit write so the core 14-table schema stays unchanged.
+#'
+#' @param con Active `DBIConnection` or `pool::dbPool`.
+#' @return Logical scalar (`TRUE` on success).
+#' @keywords internal
+#' @noRd
+ensure_security_audit_log_table <- function(con) {
+  if (is.null(con)) return(FALSE)
+  is_mysql <- is_mysql_connection(con)
+  pk_auto <- if (is_mysql) "INT AUTO_INCREMENT PRIMARY KEY" else "INTEGER PRIMARY KEY AUTOINCREMENT"
+  t_stamp <- if (is_mysql) "TIMESTAMP DEFAULT CURRENT_TIMESTAMP" else "DATETIME DEFAULT CURRENT_TIMESTAMP"
+  tbl_opts <- if (is_mysql) " ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci" else ""
+  sql <- paste0(
+    "CREATE TABLE IF NOT EXISTS security_audit_log (",
+    "audit_id ", pk_auto, ", ",
+    "event_time ", t_stamp, ", ",
+    "event_type VARCHAR(64) NOT NULL, ",
+    "actor_user VARCHAR(100), ",
+    "target_user VARCHAR(100), ",
+    "details VARCHAR(255)",
+    ")", tbl_opts, ";"
+  )
+  tryCatch({
+    dbExecute(con, sql)
+    TRUE
+  }, error = function(e) FALSE)
+}
+
+#' Record a Non-Sensitive Security Audit Event
+#'
+#' Stores administrative and credential lifecycle metadata (never passwords or tokens).
+#'
+#' @param con Active `DBIConnection` or `pool::dbPool`.
+#' @param event_type Short event code (e.g., `"user_created"`, `"password_changed"`).
+#' @param actor_user Username performing the action.
+#' @param target_user Optional affected username or entity label.
+#' @param details Optional short non-sensitive summary (truncated to 250 chars).
+#' @return Invisibly returns logical scalar indicating write success.
+#' @keywords internal
+#' @noRd
+log_security_event <- function(con, event_type, actor_user = NULL, target_user = NULL, details = NULL) {
+  if (is.null(con) || !ensure_security_audit_log_table(con)) return(invisible(FALSE))
+  clean_chr <- function(x, max_len = 100L) {
+    if (is.null(x) || length(x) == 0L || is.na(x[1])) return(NA_character_)
+    s <- gsub("[\\r\\n\\t]+", " ", as.character(x[1]))
+    substr(trimws(s), 1L, max_len)
+  }
+  ok <- tryCatch({
+    dbExecute(
+      con,
+      "INSERT INTO security_audit_log (event_type, actor_user, target_user, details) VALUES (?, ?, ?, ?)",
+      params = list(
+        clean_chr(event_type, 64L),
+        clean_chr(actor_user, 100L),
+        clean_chr(target_user, 100L),
+        clean_chr(details, 250L)
+      )
+    )
+    TRUE
+  }, error = function(e) FALSE)
+  invisible(ok)
+}
+
+#' Fetch Recent Security Audit Events
+#'
+#' @param con Active `DBIConnection` or `pool::dbPool`.
+#' @param limit Maximum number of newest entries to return (default 50).
+#' @return `data.frame` of recent security events (empty if table does not exist yet).
+#' @keywords internal
+#' @noRd
+get_recent_security_events_db <- function(con, limit = 50L) {
+  if (is.null(con)) return(data.frame())
+  lim <- max(1L, min(200L, as.integer(limit)))
+  tryCatch({
+    if (!dbExistsTable(con, "security_audit_log")) return(data.frame())
+    dbGetQuery(
+      con,
+      sprintf("SELECT audit_id, event_time, event_type, actor_user, target_user, details FROM security_audit_log ORDER BY audit_id DESC LIMIT %d", lim)
+    )
+  }, error = function(e) data.frame())
+}
+
+#' Create a Rotated Local SQLite Safety Backup Before Destructive Operations
+#'
+#' Copies a file-backed SQLite database into a sibling `backups/` folder (owner-only
+#' permissions on Unix) and retains only the newest `max_backups` files.
+#'
+#' @param con Active `DBIConnection` or `pool::dbPool`.
+#' @param max_backups Maximum retained backups (default 5).
+#' @return Backup file path (character scalar) or `NULL` for MySQL/`:memory:`.
+#' @keywords internal
+#' @noRd
+create_sqlite_backup_if_applicable <- function(con, max_backups = 5L) {
+  if (is.null(con) || is_mysql_connection(con)) return(NULL)
+  db_path <- tryCatch({
+    if (is_pool_connection(con) && requireNamespace("pool", quietly = TRUE)) {
+      raw_con <- pool::poolCheckout(con)
+      on.exit(try(pool::poolReturn(raw_con), silent = TRUE), add = TRUE)
+      raw_con@dbname
+    } else {
+      con@dbname
+    }
+  }, error = function(e) "")
+
+  if (!is.character(db_path) || length(db_path) != 1L || !nzchar(db_path) ||
+      identical(db_path, ":memory:") || !file.exists(db_path)) {
+    return(NULL)
+  }
+
+  backup_dir <- file.path(dirname(db_path), "backups")
+  if (!dir.exists(backup_dir)) {
+    dir.create(backup_dir, recursive = TRUE, showWarnings = FALSE)
+    try(Sys.chmod(backup_dir, mode = "0700", use_umask = FALSE), silent = TRUE)
+  }
+
+  stem <- tools::file_path_sans_ext(basename(db_path))
+  stamp <- format(Sys.time(), "%Y%m%d_%H%M%S")
+  dest <- file.path(backup_dir, paste0(stem, "_backup_", stamp, ".sqlite"))
+
+  # Ensure WAL contents are flushed before copying
+  try(dbExecute(con, "PRAGMA wal_checkpoint(PASSIVE);"), silent = TRUE)
+  copied <- tryCatch(isTRUE(file.copy(db_path, dest, overwrite = TRUE)), error = function(e) FALSE)
+  if (!copied) return(NULL)
+  try(Sys.chmod(dest, mode = "0600", use_umask = FALSE), silent = TRUE)
+
+  # Rotate older backups beyond max_backups
+  pat <- paste0("^", gsub("([.|()\\^{}+$*?\\[\\]])", "\\\\\\1", stem), "_backup_.*\\.sqlite$")
+  existing <- sort(list.files(backup_dir, pattern = pat, full.names = TRUE), decreasing = TRUE)
+  if (length(existing) > as.integer(max_backups)) {
+    try(unlink(existing[seq.int(as.integer(max_backups) + 1L, length(existing))]), silent = TRUE)
+  }
+  dest
 }
 
 #' Determine SQL Random Order Expression

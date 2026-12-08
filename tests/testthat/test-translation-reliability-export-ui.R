@@ -398,6 +398,9 @@ test_that("UI builders generate expected Bootstrap markup for KPI cards, badges,
   expect_match(pag_first, "mod_test-btn_cs_next")
   pag_last <- ui_to_html(build_coding_search_pagination_ui(ns, total_rows = 60L, cur_page = 3L, tot_pages = 3L, page_size = 25L, lang = "de"))
   expect_match(pag_last, "mod_test-btn_cs_prev")
+  pag_custom <- ui_to_html(CodingManageR:::build_pagination_bar_ui(ns, "sc", total_rows = 52L, cur_page = 9L, tot_pages = 3L, page_size = 25L, lang = "en"))
+  expect_match(pag_custom, "mod_test-btn_sc_prev")
+  expect_match(pag_custom, "trigger_jump_sc_page")
 
   # Locale-aware integer formatting
   expect_equal(format_int_locale(NULL, "en"), "0")
@@ -504,3 +507,48 @@ test_that("UI builders, export, and stratified sampling handle custom thresholds
   expect_equal(pool_out_range$case_text[1], "Legacy Befund Case")
 })
 
+test_that("CSV exports neutralize spreadsheet formula prefixes and block user_tokens table", {
+  df <- data.frame(
+    text = c("=CMD|'/C calc'!A0", "+SUM(1,2)", "-1+2", "@HYPERLINK", "normal text", "\tindented"),
+    score = c(-2L, 0L, 1L, 2L, 3L, 4L),
+    stringsAsFactors = FALSE
+  )
+  safe_df <- sanitize_csv_dataframe(df)
+  expect_identical(safe_df$text[1], "'=CMD|'/C calc'!A0")
+  expect_identical(safe_df$text[2], "'+SUM(1,2)")
+  expect_identical(safe_df$text[3], "'-1+2")
+  expect_identical(safe_df$text[4], "'@HYPERLINK")
+  expect_identical(safe_df$text[5], "normal text")
+  expect_identical(safe_df$text[6], "'\tindented")
+  # Numeric columns (including negative values) remain untouched
+  expect_identical(safe_df$score, df$score)
+
+  db <- local_test_db(seeded = TRUE, empty = FALSE)
+  expect_identical(export_table_to_csv(db$con, "user_tokens"), "")
+  expect_identical(export_table_to_csv(db$con, "nonexistent_table"), "")
+  expect_true(nzchar(export_table_to_csv(db$con, "scale_definitions")))
+})
+
+test_that("accessibility chart helpers provide Okabe-Ito palette and dynamic localized alt text", {
+  pal <- CodingManageR:::cm_okabe_ito_palette(4L)
+  expect_length(pal, 4L)
+  expect_true(all(grepl("^#[0-9A-Fa-f]{6}$", pal)))
+
+  # Empty / NA values fall back cleanly in both DE and EN
+  alt_empty_de <- CodingManageR:::build_plot_alt_text("Reliabilitaet", numeric(0), lang = "de")
+  alt_empty_en <- CodingManageR:::build_plot_alt_text("Reliability", c(NA_real_), lang = "en")
+  expect_match(alt_empty_de, "Keine Daten", fixed = TRUE)
+  expect_match(alt_empty_en, "No data", fixed = TRUE)
+
+  # Populated decimal and percentage summaries report count, min, max, and mean
+  alt_dec <- CodingManageR:::build_plot_alt_text("Kappa", c(0.60, 0.80, 1.00), is_pct = FALSE, lang = "en")
+  expect_match(alt_dec, "3")
+  expect_match(alt_dec, "0.600", fixed = TRUE)
+  expect_match(alt_dec, "1.000", fixed = TRUE)
+  expect_match(alt_dec, "0.800", fixed = TRUE)
+
+  alt_pct <- CodingManageR:::build_plot_alt_text("Accuracy", c(75.0, 95.0), is_pct = TRUE, lang = "de")
+  expect_match(alt_pct, "75.0%", fixed = TRUE)
+  expect_match(alt_pct, "95.0%", fixed = TRUE)
+  expect_match(alt_pct, "85.0%", fixed = TRUE)
+})

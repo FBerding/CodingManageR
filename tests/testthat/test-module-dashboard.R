@@ -26,7 +26,10 @@ test_that("dashboardUI builds localized tabset markup for progress and scales ov
   expect_match(ui_en, "dash_en-dashboard_tabs")
   expect_match(ui_en, "dash_en-stat_card_total_kodierung")
   expect_match(ui_en, "dash_en-training_reliability_plot")
+  expect_match(ui_en, "dash_en-training_performance_pagination")
+  expect_match(ui_en, "dash_en-kategorie_breakdown_pagination")
   expect_match(ui_en, "dash_en-dashboard_scales_cards")
+  expect_match(ui_en, "dash_en-dashboard_scales_pagination")
 
   ui_de_fallback <- ui_to_html(dashboardUI("dash_de", lang = "de", selected_tab = "unknown_tab"))
   expect_match(ui_de_fallback, "dash_de-dashboard_selected_kategorie")
@@ -72,10 +75,10 @@ test_that("dashboardServer renders KPI cards, reliability summary, plots, histor
       session$setInputs(dashboard_selected_kategorie = "1", dashboard_plot_metric = "all_core")
       session$flushReact()
 
-      # 1. KPI cards
+      # 1. KPI cards (scoped to user1's permitted scales 1 & 2: 5 permitted sessions out of 6 total)
       expect_match(ui_to_html(output$stat_card_total_kodierung), ">1<")
       expect_match(ui_to_html(output$stat_card_total_schulung), ">1<")
-      expect_match(ui_to_html(output$stat_card_sessions), ">6<")
+      expect_match(ui_to_html(output$stat_card_sessions), ">5<")
 
       # 2. Training KPI summary & plot in all_core mode
       kpi_all <- ui_to_html(output$training_kpi_summary)
@@ -124,7 +127,7 @@ test_that("dashboardServer renders KPI cards, reliability summary, plots, histor
       breakdown_html <- output$kategorie_breakdown_table
       expect_match(breakdown_html, "CogAct \\[#1\\]")
       expect_match(breakdown_html, "Structure \\[#2\\]")
-      expect_match(breakdown_html, "Feedback \\[#3\\]")
+      expect_false(grepl("Feedback \\[#3\\]", breakdown_html))
 
       # 7. Empty training history state (user with 0 sessions on selected scale)
       markus_id <- get_user_info_db(con, "markus_meier")$id
@@ -285,6 +288,122 @@ test_that("dashboardServer handles scalar current_lang, NA training dates, empty
       session$setInputs(dashboard_scale_search = "")
       session$flushReact()
       expect_match(ui_to_html(output$dashboard_scales_cards), "alert-light")
+    }
+  )
+})
+
+test_that("dashboardServer restricts coders to unlocked scales and paginates all lists at max 25 items", {
+  # Verifies:
+  # 1) Regular coder ('user1', unlocked for scales 1 & 2 only) never sees locked scale #3 in KPIs,
+  #    breakdown table, or scales overview, while locked KPI rows on scale #3 are excluded
+  # 2) Coder with 0 unlocked scales ('markus_meier') sees 0 KPIs and empty alerts
+  # 3) Admin sees all >25 scales and >25 training sessions paginated at max 25 items per page across
+  #    training history, scale breakdown, and scale overview cards with next/prev/jump/first/last
+  db <- local_test_db(seeded = TRUE, empty = FALSE)
+  con <- db$con
+  user1_id <- get_user_info_db(con, "user1")$id
+  admin_id <- get_user_info_db(con, "admin")$id
+  markus_id <- get_user_info_db(con, "markus_meier")$id
+
+  # Add a locked-scale rating on scale 3 for user1: must be excluded from KPI cards
+  DBI::dbExecute(con, "INSERT INTO user_ratings (user_id, text_id, kategorie, bewertung, typ, source_id) VALUES (?, 205, '3', 2, 'kodierung', 1)", params = list(user1_id))
+
+  # Seed 27 additional scales (total 30 scales) and 28 training sessions for admin on scale 1
+  for (sid in 4:30) {
+    DBI::dbExecute(
+      con,
+      "INSERT INTO scale_definitions (scale_id, short_label, name, max_value, def_desc) VALUES (?, ?, ?, 2, 'Desc')",
+      params = list(sid, sprintf("SC%02d", sid), sprintf("Scale_%02d", sid))
+    )
+  }
+  for (i in 1:28) {
+    DBI::dbExecute(
+      con,
+      "INSERT INTO coding_training (user_id, kategorie, datum, anzahl_einheiten, accuracy, balanced_accuracy, iota_index, avg_iota2, cohens_kappa, alpha_nominal, gwet_ac1)
+       VALUES (?, '1', '2026-11-10', 10, 80.0, 79.0, 0.75, 0.76, 0.74, 0.73, 0.77)",
+      params = list(admin_id)
+    )
+  }
+
+  scales_rx <- make_scale_reactives(con)
+  rx_uid <- shiny::reactiveVal(user1_id)
+  rx_uname <- shiny::reactiveVal("user1")
+  rx_trig <- shiny::reactiveVal(0L)
+
+  shiny::testServer(
+    dashboardServer,
+    args = list(
+      db_con = con,
+      user_id_reactive = rx_uid,
+      username_reactive = rx_uname,
+      trigger_reactive = rx_trig,
+      kategorie_spalten = scales_rx$kategorie_spalten,
+      scales_trigger = shiny::reactiveVal(0L),
+      current_lang = shiny::reactiveVal("en")
+    ),
+    {
+      # 1. Coder user1 sees only unlocked scales 1 & 2; locked scale 3 rating is excluded from KPI
+      session$setInputs(dashboard_selected_kategorie = "1", dashboard_scale_search = "")
+      session$flushReact()
+      expect_match(ui_to_html(output$stat_card_total_kodierung), ">0<")
+      expect_match(ui_to_html(output$dashboard_scales_count), "2")
+      cards_u1 <- ui_to_html(output$dashboard_scales_cards)
+      expect_match(cards_u1, "S1_Cognitive_Activation")
+      expect_false(grepl("S3_Constructive_Feedback|Scale_04", cards_u1))
+      expect_no_error({
+        session$setInputs(show_scale_details = 3L)
+        session$flushReact()
+      })
+
+      # 2. Coder markus_meier (0 unlocked scales) gets 0 KPIs and empty alerts
+      rx_uid(markus_id)
+      rx_uname("markus_meier")
+      session$flushReact()
+      expect_match(ui_to_html(output$stat_card_sessions), ">0<")
+      expect_match(ui_to_html(output$kategorie_breakdown_empty), "alert-light")
+      expect_null(output$kategorie_breakdown_pagination)
+      expect_match(ui_to_html(output$dashboard_scales_cards), "alert-light")
+
+      # 3. Admin sees all 30 scales paginated at max 25 per page (2 pages) & 30 training sessions (2 pages)
+      rx_uid(admin_id)
+      rx_uname("admin")
+      session$setInputs(dashboard_selected_kategorie = "1", dashboard_scale_search = "")
+      session$flushReact()
+
+      # Training history pagination: page 1 has 25 rows, page 2 has remaining 5
+      th_p1 <- ui_to_html(output$training_performance_table)
+      expect_equal(length(gregexpr("<tr>", th_p1, fixed = TRUE)[[1]]), 27L) # 2 header rows + 25 data rows
+      expect_match(ui_to_html(output$training_performance_pagination), "1 / 2|1.*25.*30")
+      session$setInputs(btn_th_next = 1L)
+      session$flushReact()
+      th_p2 <- ui_to_html(output$training_performance_table)
+      expect_equal(length(gregexpr("<tr>", th_p2, fixed = TRUE)[[1]]), 7L) # 2 header rows + 5 data rows
+
+      # Breakdown table pagination: page 1 shows Scale #1..#25, page 2 shows #26..#30
+      kb_p1 <- output$kategorie_breakdown_table
+      expect_match(kb_p1, "SC25 \\[#25\\]")
+      expect_false(grepl("SC26 \\[#26\\]", kb_p1))
+      session$setInputs(btn_kb_last = 1L)
+      session$flushReact()
+      kb_p2 <- output$kategorie_breakdown_table
+      expect_match(kb_p2, "SC26 \\[#26\\]")
+      expect_match(kb_p2, "SC30 \\[#30\\]")
+      expect_false(grepl("SC25 \\[#25\\]", kb_p2))
+
+      # Scales overview cards pagination: page 1 has #25 not #26; jump to page 2 shows #26..#30; search resets to page 1
+      sc_p1 <- ui_to_html(output$dashboard_scales_cards)
+      expect_match(sc_p1, "Scale_25")
+      expect_false(grepl("Scale_26", sc_p1))
+      session$setInputs(trigger_jump_sc_page = "2")
+      session$flushReact()
+      sc_p2 <- ui_to_html(output$dashboard_scales_cards)
+      expect_match(sc_p2, "Scale_26")
+      expect_match(sc_p2, "Scale_30")
+      expect_false(grepl("Scale_25", sc_p2))
+
+      session$setInputs(dashboard_scale_search = "Scale_05")
+      session$flushReact()
+      expect_match(ui_to_html(output$dashboard_scales_cards), "Scale_05")
     }
   )
 })

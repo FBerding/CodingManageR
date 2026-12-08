@@ -45,6 +45,25 @@ admin_register_users_crud_server <- function(input, output, session, ctx) {
     generate_security_token(laenge)
   }
 
+  # Render a compact Bootstrap strength badge for password inputs
+  render_pw_strength_badge <- function(pw, lang) {
+    if (is.null(pw) || !nzchar(as.character(pw))) return(NULL)
+    st <- evaluate_password_strength(pw)
+    cls <- switch(st$level, strong = "bg-success", medium = "bg-warning text-dark", "bg-danger")
+    div(class = "mt-1 small", role = "status", `aria-live` = "polite",
+        tags$span(class = "text-muted me-1", tr("auth.pw_strength_label", lang)),
+        tags$span(class = paste("badge", cls), tr(paste0("auth.pw_strength_", st$level), lang))
+    )
+  }
+
+  output$new_token_strength_ui <- renderUI({
+    render_pw_strength_badge(input$new_token, get_lang())
+  })
+
+  output$edit_token_strength_ui <- renderUI({
+    render_pw_strength_badge(input$edit_token, get_lang())
+  })
+
   # ==========================================================================
   # MODAL: SCALE PERMISSIONS (CODING MODULE ONLY)
   # ==========================================================================
@@ -156,7 +175,7 @@ admin_register_users_crud_server <- function(input, output, session, ctx) {
       user_table_trigger(user_table_trigger() + 1)
       showNotification(tr("admin.users.notif_scales_updated", lang, u_name, u_id), type = "message")
     }, error = function(e) {
-      showNotification(paste0(tr("common.error", lang), ": ", e$message), type = "error")
+      showNotification(format_safe_ui_error(e, lang, "save_user_scales"), type = "error")
     })
   })
 
@@ -186,9 +205,26 @@ admin_register_users_crud_server <- function(input, output, session, ctx) {
             tags$label(class = "form-label fw-bold", tr("admin.users.label_token_req", lang)),
             div(class = "input-group",
                 textInput(ns("new_token"), label = NULL, value = zufall),
+                tags$button(
+                  type = "button",
+                  class = "btn btn-outline-secondary",
+                  onclick = sprintf("window.cmCopyInputValue('%s', '%s')", ns("new_token"), gsub("'", "", tr("common.copied", lang), fixed = TRUE)),
+                  title = tr("admin.users.btn_copy", lang),
+                  `aria-label` = tr("admin.users.btn_copy", lang),
+                  icon("copy")
+                ),
                 actionButton(ns("btn_generate_new_token"), tr("admin.users.btn_generate", lang), icon = icon("sync"), class = "btn-outline-secondary")
             ),
-            tags$small(class = "text-muted", tr("admin.users.placeholder_token", lang))
+            uiOutput(ns("new_token_strength_ui")),
+            tags$small(class = "text-muted", tr("admin.users.placeholder_token", lang)),
+            div(class = "mt-2",
+                tags$label(class = "form-label fw-bold", tr("admin.users.label_token_confirm_req", lang)),
+                textInput(ns("new_token_confirm"), label = NULL, value = "", placeholder = tr("admin.users.placeholder_token_confirm", lang))
+            ),
+            div(class = "alert alert-warning py-2 px-3 mt-2 mb-0 small",
+                icon("exclamation-triangle", class = "me-1"),
+                tr("admin.users.modal_no_recovery_note", lang)
+            )
         ),
         div(class = "mb-3",
             tags$label(class = "form-label fw-bold", tr("admin.users.label_role_req", lang)),
@@ -204,16 +240,21 @@ admin_register_users_crud_server <- function(input, output, session, ctx) {
   })
 
   observeEvent(input$btn_generate_new_token, {
+    # Populate primary field and clear confirmation to enforce manual verification
     updateTextInput(session, "new_token", value = generiere_zufalls_token(10))
+    updateTextInput(session, "new_token_confirm", value = "")
   })
 
   observeEvent(input$btn_save_new_user, {
     if (!is_admin_authorized()) return()
     lang <- get_lang()
     u_name <- trimws(input$new_username)
-    u_token <- trimws(input$new_token)
-    u_perm <- input$new_permissions
-    u_active <- as.integer(input$new_is_active)
+    # Keep raw password inputs without silent trimws() so edge spaces are rejected explicitly
+    u_token <- if (is.null(input$new_token)) "" else as.character(input$new_token)
+    u_token_confirm <- if (is.null(input$new_token_confirm)) "" else as.character(input$new_token_confirm)
+    u_perm <- if (!is.null(input$new_permissions) && as.character(input$new_permissions) %in% c("admin", "user")) as.character(input$new_permissions) else "user"
+    u_active <- suppressWarnings(as.integer(input$new_is_active))
+    if (is.na(u_active) || !(u_active %in% c(0L, 1L))) u_active <- 1L
 
     if (is.null(u_name) || nchar(u_name) < 3) {
       output$add_user_feedback <- renderUI({
@@ -222,9 +263,10 @@ admin_register_users_crud_server <- function(input, output, session, ctx) {
       return()
     }
 
-    if (is.null(u_token) || nchar(u_token) < 4) {
+    pw_check <- validate_new_password(u_token, u_token_confirm)
+    if (!isTRUE(pw_check$valid)) {
       output$add_user_feedback <- renderUI({
-        div(class = "alert alert-danger py-2 mt-2", tr("admin.users.err_token_short", lang))
+        div(class = "alert alert-danger py-2 mt-2", tr(pw_check$error_key, lang))
       })
       return()
     }
@@ -238,18 +280,21 @@ admin_register_users_crud_server <- function(input, output, session, ctx) {
     }
 
     tryCatch({
+      # Store exclusively as salted Argon2id hash via sodium
       dbExecute(db_con, "INSERT INTO user_tokens (username, token, permissions, is_active) VALUES (?, ?, ?, ?)",
-                params = list(u_name, u_token, u_perm, u_active))
+                params = list(u_name, hash_password(u_token), u_perm, u_active))
 
       new_user_res <- dbGetQuery(db_con, "SELECT user_id FROM user_tokens WHERE username = ?", params = list(u_name))
       new_u_id <- if (nrow(new_user_res) > 0) as.integer(new_user_res$user_id[1]) else 0L
 
+      log_security_event(db_con, "user_created", actor_user = aktiver_admin(), target_user = u_name, details = paste0("role=", u_perm))
       removeModal()
       user_table_trigger(user_table_trigger() + 1)
       showNotification(tr("admin.users.notif_created_id", lang, u_name, new_u_id), type = "message")
     }, error = function(e) {
+      safe_err <- format_safe_ui_error(e, lang, "create_user")
       output$add_user_feedback <- renderUI({
-        div(class = "alert alert-danger py-2 mt-2", paste0(tr("common.error", lang), ": ", e$message))
+        div(class = "alert alert-danger py-2 mt-2", safe_err)
       })
     })
   })
@@ -261,16 +306,17 @@ admin_register_users_crud_server <- function(input, output, session, ctx) {
     u_target <- input$trigger_edit_user
     req(u_target)
 
+    # Never query or pre-fill stored password hashes in the edit modal
     user_row <- if (grepl("^[0-9]+$", as.character(u_target))) {
       dbGetQuery(
         db_con,
-        "SELECT user_id, username, CASE WHEN LOWER(COALESCE(permissions, '')) IN ('admin', 'system') THEN NULL ELSE token END AS token, permissions, is_active FROM user_tokens WHERE user_id = ?",
+        "SELECT user_id, username, permissions, is_active FROM user_tokens WHERE user_id = ?",
         params = list(as.integer(u_target))
       )
     } else {
       dbGetQuery(
         db_con,
-        "SELECT user_id, username, CASE WHEN LOWER(COALESCE(permissions, '')) IN ('admin', 'system') THEN NULL ELSE token END AS token, permissions, is_active FROM user_tokens WHERE username = ?",
+        "SELECT user_id, username, permissions, is_active FROM user_tokens WHERE username = ?",
         params = list(as.character(u_target))
       )
     }
@@ -281,27 +327,35 @@ admin_register_users_crud_server <- function(input, output, session, ctx) {
     u_id <- as.integer(user_row$user_id[1])
     u_name <- as.character(user_row$username[1])
     is_self <- (u_id == aktiver_admin_id() || u_name == aktiver_admin())
-    is_protected <- is_protected_token_role(user_row$permissions[1])
 
     role_choices <- setNames(c("user", "admin"), c(tr("admin.users.opt_user_desc", lang), tr("admin.users.opt_admin_desc", lang)))
     status_choices <- setNames(c(1, 0), c(tr("admin.users.opt_active_desc", lang), tr("admin.users.opt_inactive_desc", lang)))
 
-    token_input_ui <- if (is_protected) {
-      tagList(
-        passwordInput(
-          ns("edit_token"),
-          label = NULL,
-          value = "",
-          placeholder = tr("admin.users.placeholder_token_unchanged", lang)
-        ),
-        tags$small(class = "text-muted", tr("admin.users.hint_token_unchanged", lang))
-      )
-    } else {
+    # Empty by default (keep hash); visible once if admin enters or generates a new password
+    token_input_ui <- tagList(
       div(class = "input-group",
-          textInput(ns("edit_token"), label = NULL, value = user_row$token),
+          textInput(ns("edit_token"), label = NULL, value = "", placeholder = tr("admin.users.placeholder_token_unchanged", lang)),
+          tags$button(
+            type = "button",
+            class = "btn btn-outline-secondary",
+            onclick = sprintf("window.cmCopyInputValue('%s', '%s')", ns("edit_token"), gsub("'", "", tr("common.copied", lang), fixed = TRUE)),
+            title = tr("admin.users.btn_copy", lang),
+            `aria-label` = tr("admin.users.btn_copy", lang),
+            icon("copy")
+          ),
           actionButton(ns("btn_generate_edit_token"), tr("admin.users.btn_generate", lang), icon = icon("sync"), class = "btn-outline-secondary")
+      ),
+      uiOutput(ns("edit_token_strength_ui")),
+      div(class = "mt-2",
+          tags$label(class = "form-label fw-bold", tr("admin.users.label_token_confirm_req", lang)),
+          textInput(ns("edit_token_confirm"), label = NULL, value = "", placeholder = tr("admin.users.placeholder_token_confirm_unchanged", lang))
+      ),
+      tags$small(class = "text-muted", tr("admin.users.hint_token_unchanged", lang)),
+      div(class = "alert alert-warning py-2 px-3 mt-2 mb-0 small",
+          icon("exclamation-triangle", class = "me-1"),
+          tr("admin.users.modal_no_recovery_note", lang)
       )
-    }
+    )
 
     showModal(modalDialog(
       title = div(icon("user-edit", class = "me-2 text-primary"), tr("admin.users.modal_edit_title", lang, paste0(u_name, " [#", u_id, "]"))),
@@ -353,7 +407,9 @@ admin_register_users_crud_server <- function(input, output, session, ctx) {
   })
 
   observeEvent(input$btn_generate_edit_token, {
+    # Populate primary field and clear confirmation to enforce manual verification
     updateTextInput(session, "edit_token", value = generiere_zufalls_token(10))
+    updateTextInput(session, "edit_token_confirm", value = "")
   })
 
   observeEvent(input$btn_save_edited_user, {
@@ -365,19 +421,26 @@ admin_register_users_crud_server <- function(input, output, session, ctx) {
     u_id <- as.integer(row$user_id[1])
     u_name <- as.character(row$username[1])
     is_self <- (u_id == aktiver_admin_id() || u_name == aktiver_admin())
-    is_protected <- is_protected_token_role(row$permissions[1])
-    new_token <- if (is.null(input$edit_token)) "" else trimws(as.character(input$edit_token))
+    # Keep raw inputs without silent trimws() so edge whitespace is caught strictly
+    new_token <- if (is.null(input$edit_token)) "" else as.character(input$edit_token)
+    new_token_confirm <- if (is.null(input$edit_token_confirm)) "" else as.character(input$edit_token_confirm)
 
-    new_perm <- if (is_self) "admin" else input$edit_permissions
-    new_active <- if (is_self) 1 else as.integer(input$edit_is_active)
+    raw_perm <- if (is.null(input$edit_permissions)) "" else as.character(input$edit_permissions)
+    new_perm <- if (is_self) "admin" else if (raw_perm %in% c("admin", "user")) raw_perm else as.character(row$permissions[1])
+    raw_active <- suppressWarnings(as.integer(input$edit_is_active))
+    new_active <- if (is_self) 1L else if (!is.na(raw_active) && raw_active %in% c(0L, 1L)) raw_active else as.integer(row$is_active[1])
 
-    keep_existing_token <- is_protected && !nzchar(new_token)
+    # Both fields empty preserves the existing stored password hash for every role
+    keep_existing_token <- !nzchar(new_token) && !nzchar(new_token_confirm)
 
-    if (!keep_existing_token && nchar(new_token) < 4) {
-      output$edit_user_feedback <- renderUI({
-        div(class = "alert alert-danger py-2 mt-2", tr("admin.users.err_token_short", lang))
-      })
-      return()
+    if (!keep_existing_token) {
+      pw_check <- validate_new_password(new_token, new_token_confirm)
+      if (!isTRUE(pw_check$valid)) {
+        output$edit_user_feedback <- renderUI({
+          div(class = "alert alert-danger py-2 mt-2", tr(pw_check$error_key, lang))
+        })
+        return()
+      }
     }
 
     tryCatch({
@@ -386,15 +449,23 @@ admin_register_users_crud_server <- function(input, output, session, ctx) {
                   params = list(new_perm, new_active, u_id))
       } else {
         dbExecute(db_con, "UPDATE user_tokens SET token = ?, permissions = ?, is_active = ? WHERE user_id = ?",
-                  params = list(new_token, new_perm, new_active, u_id))
+                  params = list(hash_password(new_token), new_perm, new_active, u_id))
       }
 
+      log_security_event(
+        db_con,
+        if (keep_existing_token) "user_updated" else "user_password_reset",
+        actor_user = aktiver_admin(),
+        target_user = u_name,
+        details = paste0("role=", new_perm, ",active=", new_active)
+      )
       removeModal()
       user_table_trigger(user_table_trigger() + 1)
       showNotification(tr("admin.users.notif_updated_id", lang, u_name, u_id), type = "message")
     }, error = function(e) {
+      safe_err <- format_safe_ui_error(e, lang, "edit_user")
       output$edit_user_feedback <- renderUI({
-        div(class = "alert alert-danger py-2 mt-2", paste0(tr("common.error", lang), ": ", e$message))
+        div(class = "alert alert-danger py-2 mt-2", safe_err)
       })
     })
   })
@@ -475,11 +546,12 @@ admin_register_users_crud_server <- function(input, output, session, ctx) {
         dbExecute(tx_con, "DELETE FROM user_tokens WHERE user_id = ?", params = list(u_id))
       })
 
+      log_security_event(db_con, "user_deleted", actor_user = aktiver_admin(), target_user = u_name, details = paste0("user_id=", u_id))
       removeModal()
       user_table_trigger(user_table_trigger() + 1)
       showNotification(tr("admin.users.notif_deleted_id", lang, u_name, u_id), type = "warning")
     }, error = function(e) {
-      showNotification(paste0(tr("common.error", lang), ": ", e$message), type = "error")
+      showNotification(format_safe_ui_error(e, lang, "delete_user"), type = "error")
     })
   })
 

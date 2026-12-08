@@ -99,7 +99,8 @@ dashboardUI <- function(id, kategorie_spalten = NULL, lang = "en", selected_tab 
           uiOutput(ns("training_kpi_summary")),
           div(class = "my-3", plotOutput(ns("training_reliability_plot"), height = "360px")),
           h5(class = "mt-4 mb-2 text-secondary", icon("table", class = "me-1"), tr("dashboard.training_history_title", lang)),
-          uiOutput(ns("training_performance_table"))
+          uiOutput(ns("training_performance_table")),
+          uiOutput(ns("training_performance_pagination"))
         ),
 
         # Breakdown by category, type, and remaining open cases
@@ -107,7 +108,9 @@ dashboardUI <- function(id, kategorie_spalten = NULL, lang = "en", selected_tab 
           class = "cm-surface",
           h4(class = "mb-1", tr("dashboard.category_breakdown_title", lang)),
           p(class = "text-muted small mb-3", tr("dashboard.subtitle", lang)),
-          tableOutput(ns("kategorie_breakdown_table"))
+          uiOutput(ns("kategorie_breakdown_empty")),
+          tableOutput(ns("kategorie_breakdown_table")),
+          uiOutput(ns("kategorie_breakdown_pagination"))
         )
       ),
 
@@ -147,8 +150,9 @@ dashboardUI <- function(id, kategorie_spalten = NULL, lang = "en", selected_tab 
             )
           ),
 
-          # Card grid
-          uiOutput(ns("dashboard_scales_cards"))
+          # Card grid & 25-item pagination bar
+          uiOutput(ns("dashboard_scales_cards")),
+          uiOutput(ns("dashboard_scales_pagination"))
         )
       )
     )
@@ -203,11 +207,97 @@ dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reacti
       if (is.reactive(current_lang) || is.function(current_lang)) current_lang() else as.character(current_lang)
     }
 
-    # Reactive helper for scale columns (purely reactive)
-    get_kategorie_spalten <- reactive({
-      if (!is.null(scales_trigger) && is.function(scales_trigger)) scales_trigger()
-      kategorie_spalten()
+    page_size <- 25L
+
+    # Reactive user metadata (role + ID)
+    get_user_info <- reactive({
+      trigger_reactive()
+      get_user_info_db(db_con, username_reactive, user_id_reactive)
     })
+
+    # Reactive helper returning only scales unlocked for the active user (admins see all)
+    get_permitted_kategorie_spalten <- reactive({
+      if (!is.null(scales_trigger) && is.function(scales_trigger)) scales_trigger()
+      trigger_reactive()
+      all_spalten <- kategorie_spalten()
+      u_info <- get_user_info()
+      if (identical(u_info$permissions, "admin") || length(all_spalten) == 0L) {
+        return(all_spalten)
+      }
+      permitted_ids <- tryCatch(
+        as.character(dbGetQuery(
+          db_con,
+          "SELECT scale_id FROM user_scale_permissions WHERE user_id = ?",
+          params = list(u_info$id)
+        )$scale_id),
+        error = function(e) character(0)
+      )
+      if (length(permitted_ids) == 0L) return(character(0))
+      all_spalten[as.character(unname(all_spalten)) %in% permitted_ids]
+    })
+
+    # Helper checking whether a scale ID is accessible to the active user
+    is_scale_permitted <- function(scale_id) {
+      if (is.null(scale_id) || !nzchar(as.character(scale_id))) return(FALSE)
+      u_info <- get_user_info()
+      if (identical(u_info$permissions, "admin")) return(TRUE)
+      as.character(scale_id) %in% as.character(unname(get_permitted_kategorie_spalten()))
+    }
+
+    # Helper executing a COUNT(*) KPI query scoped to permitted scales for non-admins
+    query_permitted_kpi <- function(sql_base, extra_params = list()) {
+      u_info <- get_user_info()
+      if (identical(u_info$permissions, "admin")) {
+        res <- dbGetQuery(db_con, sql_base, params = c(list(u_info$id), extra_params))
+        return(if (nrow(res) > 0L) as.integer(res[[1]][1]) else 0L)
+      }
+      perm_ids <- as.character(unname(get_permitted_kategorie_spalten()))
+      if (length(perm_ids) == 0L) return(0L)
+      ph <- paste(rep("?", length(perm_ids)), collapse = ",")
+      res <- dbGetQuery(
+        db_con,
+        paste0(sql_base, " AND kategorie IN (", ph, ")"),
+        params = c(list(u_info$id), extra_params, as.list(perm_ids))
+      )
+      if (nrow(res) > 0L) as.integer(res[[1]][1]) else 0L
+    }
+
+    # Helper computing clamped page bounds for 25-row pagination
+    paginate_slice <- function(n_total, cur_page) {
+      tot_pages <- max(1L, as.integer(ceiling(n_total / page_size)))
+      page <- max(1L, min(as.integer(cur_page), tot_pages))
+      list(
+        page = page,
+        tot_pages = tot_pages,
+        start = (page - 1L) * page_size + 1L,
+        end = min(as.integer(n_total), page * page_size)
+      )
+    }
+
+    # Helper wiring first/prev/next/last/jump pagination inputs to a reactiveVal page counter
+    bind_pager <- function(prefix, page_rv, n_rows_fn) {
+      tot_fn <- function() max(1L, as.integer(ceiling(n_rows_fn() / page_size)))
+      observeEvent(input[[paste0("btn_", prefix, "_first")]], { page_rv(1L) }, ignoreInit = TRUE)
+      observeEvent(input[[paste0("btn_", prefix, "_prev")]], { page_rv(max(1L, page_rv() - 1L)) }, ignoreInit = TRUE)
+      observeEvent(input[[paste0("btn_", prefix, "_next")]], { page_rv(min(tot_fn(), page_rv() + 1L)) }, ignoreInit = TRUE)
+      observeEvent(input[[paste0("btn_", prefix, "_last")]], { page_rv(tot_fn()) }, ignoreInit = TRUE)
+      observeEvent(input[[paste0("trigger_jump_", prefix, "_page")]], {
+        val <- suppressWarnings(as.integer(input[[paste0("trigger_jump_", prefix, "_page")]]))
+        if (!is.na(val)) page_rv(max(1L, min(val, tot_fn())))
+      }, ignoreInit = TRUE)
+    }
+
+    # Independent page states (max 25 items per page) for all 3 dashboard lists
+    training_history_page <- reactiveVal(1L)
+    breakdown_page <- reactiveVal(1L)
+    scales_page <- reactiveVal(1L)
+
+    # Reset page cursors when active user changes
+    observeEvent(username_reactive(), {
+      training_history_page(1L)
+      breakdown_page(1L)
+      scales_page(1L)
+    }, ignoreInit = TRUE)
 
     # Live synchronization of static UI inputs on language change
     observe({
@@ -233,38 +323,35 @@ dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reacti
       )
     })
 
-    # KPI CARD 1: Total production codings
+    # KPI CARD 1: Total production codings (permitted scales)
     output$stat_card_total_kodierung <- renderUI({
       trigger_reactive()
       lang <- get_lang()
-      u_info <- get_user_info_db(db_con, username_reactive, user_id_reactive)
-      res <- dbGetQuery(db_con, "SELECT COUNT(*) AS total FROM user_ratings WHERE user_id = ? AND typ = 'kodierung'", params = list(u_info$id))
-      render_kpi_card_ui(tr("dashboard.card_codings", lang), res$total, subtitle = tr("dashboard.kpi_codings_sub", lang), bg_class = "bg-dark", width = 4)
+      total_n <- query_permitted_kpi("SELECT COUNT(*) AS total FROM user_ratings WHERE user_id = ? AND typ = 'kodierung'")
+      render_kpi_card_ui(tr("dashboard.card_codings", lang), total_n, subtitle = tr("dashboard.kpi_codings_sub", lang), bg_class = "bg-dark", width = 4)
     })
 
-    # KPI CARD 2: Total training codings
+    # KPI CARD 2: Total training codings (permitted scales)
     output$stat_card_total_schulung <- renderUI({
       trigger_reactive()
       lang <- get_lang()
-      u_info <- get_user_info_db(db_con, username_reactive, user_id_reactive)
-      res <- dbGetQuery(db_con, "SELECT COUNT(*) AS total FROM user_ratings WHERE user_id = ? AND typ = 'schulung'", params = list(u_info$id))
-      render_kpi_card_ui(tr("dashboard.card_trainings", lang), res$total, subtitle = tr("dashboard.kpi_trainings_sub", lang), bg_class = "bg-success", width = 4)
+      total_n <- query_permitted_kpi("SELECT COUNT(*) AS total FROM user_ratings WHERE user_id = ? AND typ = 'schulung'")
+      render_kpi_card_ui(tr("dashboard.card_trainings", lang), total_n, subtitle = tr("dashboard.kpi_trainings_sub", lang), bg_class = "bg-success", width = 4)
     })
 
-    # KPI CARD 3: Completed training sessions
+    # KPI CARD 3: Completed training sessions (permitted scales)
     output$stat_card_sessions <- renderUI({
       trigger_reactive()
       lang <- get_lang()
-      u_info <- get_user_info_db(db_con, username_reactive, user_id_reactive)
-      res <- dbGetQuery(db_con, "SELECT COUNT(*) AS anzahl FROM coding_training WHERE user_id = ?", params = list(u_info$id))
-      render_kpi_card_ui(tr("dashboard.card_sessions", lang), res$anzahl, subtitle = tr("dashboard.kpi_sessions_sub", lang), bg_class = "bg-info", width = 4)
+      total_n <- query_permitted_kpi("SELECT COUNT(*) AS anzahl FROM coding_training WHERE user_id = ?")
+      render_kpi_card_ui(tr("dashboard.card_sessions", lang), total_n, subtitle = tr("dashboard.kpi_sessions_sub", lang), bg_class = "bg-info", width = 4)
     })
 
-    # Dynamically update category selection when scale_definitions or language changes
+    # Dynamically update category selection with permitted scales only
     observe({
       lang <- get_lang()
-      k_spalten <- get_kategorie_spalten()
-      if (length(k_spalten) > 0) {
+      k_spalten <- get_permitted_kategorie_spalten()
+      if (length(k_spalten) > 0L) {
         kat_ids <- unname(k_spalten)
         kat_labels <- names(k_spalten)
         labels_display <- paste0(kat_labels, " [#", kat_ids, "]")
@@ -273,17 +360,25 @@ dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reacti
         new_sel <- if (!is.null(cur_sel) && cur_sel %in% choices_kat) cur_sel else choices_kat[1]
         updateSelectInput(session, "dashboard_selected_kategorie", label = tr("dashboard.category_filter_label", lang), choices = choices_kat, selected = new_sel)
       } else {
-        updateSelectInput(session, "dashboard_selected_kategorie", label = tr("dashboard.category_filter_label", lang), choices = character(0))
+        empty_choice <- setNames("", tr("coding.no_scales_unlocked", lang))
+        updateSelectInput(session, "dashboard_selected_kategorie", label = tr("dashboard.category_filter_label", lang), choices = empty_choice, selected = "")
       }
     })
 
-    # Aggregated metrics for the selected category from 'coding_training' (all 16 metrics)
+    # Reset training history page when selected scale changes
+    observeEvent(input$dashboard_selected_kategorie, {
+      training_history_page(1L)
+    }, ignoreInit = TRUE)
+
+    # Aggregated metrics for the selected permitted category from 'coding_training'
     output$training_kpi_summary <- renderUI({
       trigger_reactive()
       lang <- get_lang()
-      req(input$dashboard_selected_kategorie)
-      u_info <- get_user_info_db(db_con, username_reactive, user_id_reactive)
       kat_sel <- input$dashboard_selected_kategorie
+      if (is.null(kat_sel) || !nzchar(kat_sel) || !is_scale_permitted(kat_sel)) {
+        return(div(class = "alert alert-info", tr("coding.no_scales_unlocked", lang)))
+      }
+      u_info <- get_user_info()
       selected_metric <- if (is.null(input$dashboard_plot_metric)) "all_core" else input$dashboard_plot_metric
 
       df <- dbGetQuery(db_con, "
@@ -377,13 +472,19 @@ dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reacti
       )
     })
 
-    # Interactive reliability time series (ggplot2) for all 16 metrics or core comparison
+    # Interactive reliability time series (ggplot2) for permitted scale
     output$training_reliability_plot <- renderPlot({
       trigger_reactive()
       lang <- get_lang()
-      req(input$dashboard_selected_kategorie)
-      u_info <- get_user_info_db(db_con, username_reactive, user_id_reactive)
       kat_sel <- input$dashboard_selected_kategorie
+      plot_font <- coding_manager_font_stacks()$plot_family
+
+      if (is.null(kat_sel) || !nzchar(kat_sel) || !is_scale_permitted(kat_sel)) {
+        return(ggplot() +
+          annotate("text", x = 1, y = 0.5, label = tr("coding.no_scales_unlocked", lang), size = 5, color = "gray50", hjust = 0.5, family = plot_font) +
+          theme_void(base_family = plot_font))
+      }
+      u_info <- get_user_info()
       selected_metric <- if (is.null(input$dashboard_plot_metric)) "all_core" else input$dashboard_plot_metric
 
       df <- dbGetQuery(db_con, "
@@ -397,8 +498,6 @@ dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reacti
         WHERE user_id = ? AND kategorie = ?
         ORDER BY training_id ASC
       ", params = list(u_info$id, kat_sel))
-
-      plot_font <- coding_manager_font_stacks()$plot_family
 
       if (nrow(df) == 0) {
         empty_lbl <- paste0(tr("dashboard.chart_empty_msg", lang), "\n", tr("dashboard.chart_empty_hint", lang, 16L))
@@ -426,24 +525,29 @@ dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reacti
         )
         plot_df <- plot_df[!is.na(plot_df$value), ]
 
+        oi <- cm_okabe_ito_palette()
         color_palette <- setNames(
-          c("#33418F", "#166534", "#475569", "#B45309"),
+          c(oi[["blue"]], oi[["bluish_green"]], oi[["vermilion"]], oi[["reddish_purple"]]),
           c(lbl_kappa, lbl_alpha, lbl_gwet, lbl_iota)
         )
+        shape_palette <- setNames(c(16L, 17L, 15L, 18L), c(lbl_kappa, lbl_alpha, lbl_gwet, lbl_iota))
+        linetype_palette <- setNames(c("solid", "dashed", "dotdash", "dotted"), c(lbl_kappa, lbl_alpha, lbl_gwet, lbl_iota))
 
         min_val <- min(plot_df$value, na.rm = TRUE)
         y_lower <- if (is.finite(min_val) && min_val < 0) min(-0.2, min_val - 0.05) else 0
 
-        p <- ggplot(plot_df, aes(x = sitzung_nr, y = value, color = metric_name, group = metric_name)) +
-          geom_hline(yintercept = 0.80, linetype = "dashed", color = "#166534", alpha = 0.55, linewidth = 0.55) +
-          geom_hline(yintercept = 0.60, linetype = "dashed", color = "#B45309", alpha = 0.55, linewidth = 0.55) +
-          geom_hline(yintercept = 0.40, linetype = "dashed", color = "#991B1B", alpha = 0.55, linewidth = 0.55) +
-          annotate("text", x = 0.55, y = 0.82, label = tr("dashboard.chart_bench_good_dec", lang), color = "#166534", size = 3.2, hjust = 0, family = plot_font) +
-          annotate("text", x = 0.55, y = 0.62, label = tr("dashboard.chart_bench_mod_dec", lang), color = "#B45309", size = 3.2, hjust = 0, family = plot_font) +
-          annotate("text", x = 0.55, y = 0.42, label = tr("metrics.bench_moderate", lang), color = "#991B1B", size = 3.2, hjust = 0, family = plot_font) +
+        p <- ggplot(plot_df, aes(x = sitzung_nr, y = value, color = metric_name, linetype = metric_name, shape = metric_name, group = metric_name)) +
+          geom_hline(yintercept = 0.80, linetype = "dashed", color = oi[["bluish_green"]], alpha = 0.65, linewidth = 0.6) +
+          geom_hline(yintercept = 0.60, linetype = "dotdash", color = oi[["orange"]], alpha = 0.75, linewidth = 0.6) +
+          geom_hline(yintercept = 0.40, linetype = "dotted", color = oi[["vermilion"]], alpha = 0.65, linewidth = 0.6) +
+          annotate("text", x = 0.55, y = 0.82, label = tr("dashboard.chart_bench_good_dec", lang), color = "#006B4F", size = 3.2, hjust = 0, family = plot_font) +
+          annotate("text", x = 0.55, y = 0.62, label = tr("dashboard.chart_bench_mod_dec", lang), color = "#92400E", size = 3.2, hjust = 0, family = plot_font) +
+          annotate("text", x = 0.55, y = 0.42, label = tr("metrics.bench_moderate", lang), color = "#9A3412", size = 3.2, hjust = 0, family = plot_font) +
           geom_line(linewidth = 1.1) +
           geom_point(size = 3.5) +
           scale_color_manual(name = paste0(tr("dashboard.chart_legend_metric", lang), ":"), values = color_palette) +
+          scale_shape_manual(name = paste0(tr("dashboard.chart_legend_metric", lang), ":"), values = shape_palette) +
+          scale_linetype_manual(name = paste0(tr("dashboard.chart_legend_metric", lang), ":"), values = linetype_palette) +
           scale_y_continuous(limits = c(y_lower, 1.05), breaks = seq(0, 1, 0.2)) +
           labs(
             title = tr("dashboard.chart_plot_title_all", lang, n_sitzungen),
@@ -452,6 +556,7 @@ dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reacti
             y = tr("dashboard.chart_y_value", lang)
           )
       } else {
+        oi <- cm_okabe_ito_palette()
         cur_meta <- get_reliability_metric_meta(selected_metric, lang)
         df$val <- as.numeric(df[[selected_metric]])
         is_pct <- cur_meta$is_pct
@@ -461,12 +566,12 @@ dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reacti
           y_lower <- if (is.finite(min_val) && min_val < 0) min(-10, min_val - 5) else 0
 
           p <- ggplot(df, aes(x = sitzung_nr, y = val)) +
-            geom_hline(yintercept = 80, linetype = "dashed", color = "#27ae60", alpha = 0.6, linewidth = 0.6) +
-            geom_hline(yintercept = 60, linetype = "dashed", color = "#f39c12", alpha = 0.6, linewidth = 0.6) +
-            annotate("text", x = 0.55, y = 82, label = tr("dashboard.chart_bench_good_pct", lang), color = "#27ae60", size = 3.3, hjust = 0, family = plot_font) +
-            annotate("text", x = 0.55, y = 62, label = tr("dashboard.chart_bench_mod_pct", lang), color = "#f39c12", size = 3.3, hjust = 0, family = plot_font) +
-            geom_line(color = cur_meta$color, linewidth = 1.3) +
-            geom_point(color = cur_meta$color, size = 4) +
+            geom_hline(yintercept = 80, linetype = "dashed", color = oi[["bluish_green"]], alpha = 0.7, linewidth = 0.65) +
+            geom_hline(yintercept = 60, linetype = "dotdash", color = oi[["orange"]], alpha = 0.8, linewidth = 0.65) +
+            annotate("text", x = 0.55, y = 82, label = tr("dashboard.chart_bench_good_pct", lang), color = "#006B4F", size = 3.3, hjust = 0, family = plot_font) +
+            annotate("text", x = 0.55, y = 62, label = tr("dashboard.chart_bench_mod_pct", lang), color = "#92400E", size = 3.3, hjust = 0, family = plot_font) +
+            geom_line(color = oi[["blue"]], linewidth = 1.3) +
+            geom_point(color = oi[["blue"]], size = 4) +
             scale_y_continuous(limits = c(y_lower, 105), breaks = seq(0, 100, 20), labels = function(x) paste0(x, " %")) +
             labs(
               title = tr("dashboard.chart_plot_title_single", lang, cur_meta$label, n_sitzungen),
@@ -479,14 +584,14 @@ dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reacti
           y_lower <- if (is.finite(min_val) && min_val < 0) min(-0.2, min_val - 0.05) else 0
 
           p <- ggplot(df, aes(x = sitzung_nr, y = val)) +
-            geom_hline(yintercept = 0.80, linetype = "dashed", color = "#27ae60", alpha = 0.6, linewidth = 0.6) +
-            geom_hline(yintercept = 0.60, linetype = "dashed", color = "#f39c12", alpha = 0.6, linewidth = 0.6) +
-            geom_hline(yintercept = 0.40, linetype = "dashed", color = "#e74c3c", alpha = 0.6, linewidth = 0.6) +
-            annotate("text", x = 0.55, y = 0.82, label = tr("dashboard.chart_bench_good_dec", lang), color = "#27ae60", size = 3.3, hjust = 0, family = plot_font) +
-            annotate("text", x = 0.55, y = 0.62, label = tr("dashboard.chart_bench_mod_dec", lang), color = "#f39c12", size = 3.3, hjust = 0, family = plot_font) +
-            annotate("text", x = 0.55, y = 0.42, label = tr("metrics.bench_moderate", lang), color = "#e74c3c", size = 3.3, hjust = 0, family = plot_font) +
-            geom_line(color = cur_meta$color, linewidth = 1.3) +
-            geom_point(color = cur_meta$color, size = 4) +
+            geom_hline(yintercept = 0.80, linetype = "dashed", color = oi[["bluish_green"]], alpha = 0.7, linewidth = 0.65) +
+            geom_hline(yintercept = 0.60, linetype = "dotdash", color = oi[["orange"]], alpha = 0.8, linewidth = 0.65) +
+            geom_hline(yintercept = 0.40, linetype = "dotted", color = oi[["vermilion"]], alpha = 0.7, linewidth = 0.65) +
+            annotate("text", x = 0.55, y = 0.82, label = tr("dashboard.chart_bench_good_dec", lang), color = "#006B4F", size = 3.3, hjust = 0, family = plot_font) +
+            annotate("text", x = 0.55, y = 0.62, label = tr("dashboard.chart_bench_mod_dec", lang), color = "#92400E", size = 3.3, hjust = 0, family = plot_font) +
+            annotate("text", x = 0.55, y = 0.42, label = tr("metrics.bench_moderate", lang), color = "#9A3412", size = 3.3, hjust = 0, family = plot_font) +
+            geom_line(color = oi[["blue"]], linewidth = 1.3) +
+            geom_point(color = oi[["blue"]], size = 4) +
             scale_y_continuous(limits = c(y_lower, 1.05), breaks = seq(0, 1, 0.2)) +
             labs(
               title = tr("dashboard.chart_plot_title_single", lang, cur_meta$label, n_sitzungen),
@@ -498,7 +603,7 @@ dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reacti
 
         if (n_sitzungen <= 15) {
           val_labels <- if (is_pct) sprintf("%.1f%%", df$val) else sprintf("%.3f", df$val)
-          p <- p + geom_text(aes(label = val_labels), vjust = -1.2, size = 3.3, fontface = "bold", color = cur_meta$color, family = plot_font)
+          p <- p + geom_text(aes(label = val_labels), vjust = -1.2, size = 3.3, fontface = "bold", color = "#1C234A", family = plot_font)
         }
       }
 
@@ -510,10 +615,10 @@ dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reacti
         coding_manager_plot_theme(base_size = 12) +
         theme(
           plot.title = element_text(face = "bold", size = 13, color = "#1C234A", margin = margin(b = 4)),
-          plot.subtitle = element_text(size = 10.5, color = "#525B70", margin = margin(b = 10)),
-          axis.title.x = element_text(face = "bold", margin = margin(t = 10), color = "#334155"),
-          axis.title.y = element_text(face = "bold", margin = margin(r = 10), color = "#334155"),
-          axis.text = element_text(color = "#525B70"),
+          plot.subtitle = element_text(size = 10.5, color = "#475066", margin = margin(b = 10)),
+          axis.title.x = element_text(face = "bold", margin = margin(t = 10), color = "#1F2937"),
+          axis.title.y = element_text(face = "bold", margin = margin(r = 10), color = "#1F2937"),
+          axis.text = element_text(color = "#475066"),
           axis.text.x = element_text(angle = if (n_sitzungen > 8) 35 else 0, hjust = if (n_sitzungen > 8) 1 else 0.5),
           panel.grid.major = element_line(color = "#E2E5F0", linewidth = 0.4),
           panel.grid.minor = element_blank(),
@@ -522,17 +627,58 @@ dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reacti
         )
 
       return(p)
-    })
-
-    # Detailed training session history table with two-level grouped header
-    output$training_performance_table <- renderUI({
+    }, alt = reactive({
       trigger_reactive()
       lang <- get_lang()
-      req(input$dashboard_selected_kategorie)
-      u_info <- get_user_info_db(db_con, username_reactive, user_id_reactive)
       kat_sel <- input$dashboard_selected_kategorie
+      if (is.null(kat_sel) || !nzchar(kat_sel) || !is_scale_permitted(kat_sel)) {
+        return(tr("coding.no_scales_unlocked", lang))
+      }
+      u_info <- get_user_info()
+      selected_metric <- if (is.null(input$dashboard_plot_metric)) "all_core" else input$dashboard_plot_metric
+      df <- tryCatch(
+        dbGetQuery(
+          db_con,
+          "SELECT cohens_kappa, alpha_nominal, gwet_ac1, avg_iota2, accuracy, balanced_accuracy,
+                  kappa_linear, kappa_squared, fleiss_kappa, kendall_w, alpha_ordinal,
+                  gwet_ac2_quadratic, iota_index, macro_f1, macro_precision, macro_recall
+           FROM coding_training WHERE user_id = ? AND kategorie = ?",
+          params = list(u_info$id, kat_sel)
+        ),
+        error = function(e) data.frame()
+      )
+      if (selected_metric %in% c("all_core", "all")) {
+        vals <- if (nrow(df) > 0L) c(df$cohens_kappa, df$alpha_nominal, df$gwet_ac1, df$avg_iota2) else numeric(0)
+        return(build_plot_alt_text(
+          title = tr("metrics.all_core_short", lang),
+          values = vals,
+          n_items = nrow(df),
+          is_pct = FALSE,
+          lang = lang,
+          empty_msg = tr("dashboard.chart_empty_msg", lang)
+        ))
+      }
+      cur_meta <- get_reliability_metric_meta(selected_metric, lang)
+      vals <- if (nrow(df) > 0L && selected_metric %in% names(df)) df[[selected_metric]] else numeric(0)
+      build_plot_alt_text(
+        title = cur_meta$label,
+        values = vals,
+        n_items = nrow(df),
+        is_pct = isTRUE(cur_meta$is_pct),
+        lang = lang,
+        empty_msg = tr("dashboard.chart_empty_msg", lang)
+      )
+    }))
 
-      df <- dbGetQuery(db_con, "
+    # Shared reactive for paginated training history (newest first, permitted scale only)
+    training_history_data <- reactive({
+      trigger_reactive()
+      kat_sel <- input$dashboard_selected_kategorie
+      if (is.null(kat_sel) || !nzchar(kat_sel) || !is_scale_permitted(kat_sel)) {
+        return(data.frame())
+      }
+      u_info <- get_user_info()
+      dbGetQuery(db_con, "
         SELECT training_id,
                datum,
                anzahl_einheiten,
@@ -547,11 +693,26 @@ dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reacti
         WHERE user_id = ? AND kategorie = ?
         ORDER BY training_id DESC
       ", params = list(u_info$id, kat_sel))
+    })
 
-      if (nrow(df) == 0) {
+    bind_pager("th", training_history_page, function() nrow(training_history_data()))
+
+    # Detailed training session history table (max 25 rows per page)
+    output$training_performance_table <- renderUI({
+      lang <- get_lang()
+      kat_sel <- input$dashboard_selected_kategorie
+      if (is.null(kat_sel) || !nzchar(kat_sel) || !is_scale_permitted(kat_sel)) {
+        return(div(class = "alert alert-light border text-center text-muted py-3",
+                   tr("coding.no_scales_unlocked", lang)))
+      }
+      df_all <- training_history_data()
+      if (nrow(df_all) == 0L) {
         return(div(class = "alert alert-light border text-center text-muted py-3",
                    tr("dashboard.no_trainings_for_filter", lang)))
       }
+
+      pg <- paginate_slice(nrow(df_all), training_history_page())
+      df <- df_all[pg$start:pg$end, , drop = FALSE]
 
       rows <- lapply(seq_len(nrow(df)), function(i) {
         r <- df[i, ]
@@ -604,22 +765,43 @@ dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reacti
       )
     })
 
-    # Table computing remaining open cases per category
+    output$training_performance_pagination <- renderUI({
+      df_all <- training_history_data()
+      if (nrow(df_all) == 0L) return(NULL)
+      pg <- paginate_slice(nrow(df_all), training_history_page())
+      build_pagination_bar_ui(ns, "th", nrow(df_all), pg$page, pg$tot_pages, page_size = page_size, lang = get_lang())
+    })
+
+    bind_pager("kb", breakdown_page, function() length(get_permitted_kategorie_spalten()))
+
+    output$kategorie_breakdown_empty <- renderUI({
+      if (length(get_permitted_kategorie_spalten()) > 0L) return(NULL)
+      div(class = "alert alert-light border text-center text-muted py-3",
+          icon("info-circle", class = "me-2"),
+          tr("dashboard.scales_empty", get_lang()))
+    })
+
+    # Table computing remaining open cases per permitted category (max 25 rows per page)
     output$kategorie_breakdown_table <- renderTable({
       trigger_reactive()
       lang <- get_lang()
       req(username_reactive())
 
+      k_spalten <- get_permitted_kategorie_spalten()
+      if (length(k_spalten) == 0L) return(data.frame())
+
+      pg <- paginate_slice(length(k_spalten), breakdown_page())
+      page_spalten <- k_spalten[pg$start:pg$end]
+
       total_res <- dbGetQuery(db_con, "SELECT COUNT(*) AS gesamt FROM texts")
-      gesamt_faelle <- if (nrow(total_res) > 0) as.integer(total_res$gesamt[1]) else 0
+      gesamt_faelle <- if (nrow(total_res) > 0L) as.integer(total_res$gesamt[1]) else 0L
 
       ergebnis_liste <- list()
-      u_info <- get_user_info_db(db_con, username_reactive, user_id_reactive)
+      u_info <- get_user_info()
 
-      k_spalten <- get_kategorie_spalten()
-      for (i in seq_along(k_spalten)) {
-        kat_short <- names(k_spalten)[i]
-        kat_id    <- unname(k_spalten)[i]
+      for (i in seq_along(page_spalten)) {
+        kat_short <- names(page_spalten)[i]
+        kat_id    <- unname(page_spalten)[i]
 
         user_query <- "
           SELECT
@@ -639,9 +821,9 @@ dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reacti
           WHERE kategorie = ?
             AND typ IN ('kodierung', 'gold_standard')
         ", params = list(kat_id))
-        gesamt_kodiert_n <- if (nrow(global_coded_res) > 0 && !is.na(global_coded_res$n_kodiert[1])) as.integer(global_coded_res$n_kodiert[1]) else 0
+        gesamt_kodiert_n <- if (nrow(global_coded_res) > 0L && !is.na(global_coded_res$n_kodiert[1])) as.integer(global_coded_res$n_kodiert[1]) else 0L
 
-        noch_offen <- max(0, gesamt_faelle - gesamt_kodiert_n)
+        noch_offen <- max(0L, gesamt_faelle - gesamt_kodiert_n)
 
         row_df <- data.frame(
           c1 = paste0(kat_short, " [#", kat_id, "]"),
@@ -661,51 +843,88 @@ dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reacti
         ergebnis_liste[[kat_id]] <- row_df
       }
 
-      if (length(ergebnis_liste) == 0) return(data.frame())
+      if (length(ergebnis_liste) == 0L) return(data.frame())
       do.call(rbind, ergebnis_liste)
     }, width = "100%", striped = TRUE, spacing = "m", align = "lcccc")
 
+    output$kategorie_breakdown_pagination <- renderUI({
+      n_total <- length(get_permitted_kategorie_spalten())
+      if (n_total == 0L) return(NULL)
+      pg <- paginate_slice(n_total, breakdown_page())
+      build_pagination_bar_ui(ns, "kb", n_total, pg$page, pg$tot_pages, page_size = page_size, lang = get_lang())
+    })
+
     # --------------------------------------------------------------------------
-    # TAB 2: SCALE OVERVIEW & REQUIREMENTS (CARD VIEW & DETAILS)
+    # TAB 2: SCALE OVERVIEW & REQUIREMENTS (PERMITTED SCALES + 25-ITEM PAGINATION)
     # --------------------------------------------------------------------------
+    empty_scales_df <- function() {
+      data.frame(
+        scale_id = integer(0), short_label = character(0), name = character(0),
+        max_value = integer(0), def_desc = character(0),
+        def_n_0 = character(0), def_n_1 = character(0), def_n_2 = character(0),
+        def_n_3 = character(0), def_n_4 = character(0), def_n_5 = character(0),
+        stringsAsFactors = FALSE
+      )
+    }
+
     dashboard_scales_data <- reactive({
       if (!is.null(scales_trigger) && is.function(scales_trigger)) {
         scales_trigger()
       }
       trigger_reactive()
+      u_info <- get_user_info()
       tryCatch({
-        dbGetQuery(db_con, "SELECT scale_id, short_label, name, max_value, def_desc, def_n_0, def_n_1, def_n_2, def_n_3, def_n_4, def_n_5 FROM scale_definitions ORDER BY scale_id ASC")
-      }, error = function(e) {
-        data.frame(scale_id = integer(0), short_label = character(0), name = character(0),
-                   max_value = integer(0), def_desc = character(0),
-                   def_n_0 = character(0), def_n_1 = character(0), def_n_2 = character(0),
-                   def_n_3 = character(0), def_n_4 = character(0), def_n_5 = character(0),
-                   stringsAsFactors = FALSE)
-      })
+        if (identical(u_info$permissions, "admin")) {
+          dbGetQuery(db_con, "SELECT scale_id, short_label, name, max_value, def_desc, def_n_0, def_n_1, def_n_2, def_n_3, def_n_4, def_n_5 FROM scale_definitions ORDER BY scale_id ASC")
+        } else {
+          perm_ids <- suppressWarnings(as.integer(unname(get_permitted_kategorie_spalten())))
+          perm_ids <- perm_ids[!is.na(perm_ids)]
+          if (length(perm_ids) == 0L) return(empty_scales_df())
+          ph <- paste(rep("?", length(perm_ids)), collapse = ",")
+          dbGetQuery(
+            db_con,
+            paste0("SELECT scale_id, short_label, name, max_value, def_desc, def_n_0, def_n_1, def_n_2, def_n_3, def_n_4, def_n_5 FROM scale_definitions WHERE scale_id IN (", ph, ") ORDER BY scale_id ASC"),
+            params = as.list(perm_ids)
+          )
+        }
+      }, error = function(e) empty_scales_df())
     })
 
-    observeEvent(input$btn_reset_scale_search, {
-      updateTextInput(session, "dashboard_scale_search", value = "")
-    })
-
-    output$dashboard_scales_count <- renderUI({
-      lang <- get_lang()
+    # Filtered permitted scales shared across count badge, card grid, and pagination bar
+    dashboard_scales_filtered <- reactive({
       df <- dashboard_scales_data()
-      suchtext <- trimws(input$dashboard_scale_search)
-      n_total <- nrow(df)
-      if (!is.null(suchtext) && suchtext != "" && n_total > 0) {
+      suchtext <- if (is.null(input$dashboard_scale_search)) "" else trimws(input$dashboard_scale_search)
+      if (nzchar(suchtext) && nrow(df) > 0L) {
         clean_query <- tolower(suchtext)
         raw_num <- gsub("^#", "", clean_query)
         is_num <- grepl("^[0-9]+$", raw_num)
-
         treffer <- grepl(clean_query, tolower(df$name), fixed = TRUE) |
                    grepl(clean_query, tolower(df$short_label), fixed = TRUE) |
                    grepl(clean_query, tolower(paste0("#", df$scale_id)), fixed = TRUE) |
                    grepl(clean_query, tolower(as.character(df$scale_id)), fixed = TRUE) |
                    (if (is_num) as.character(df$scale_id) == raw_num else FALSE)
+        df <- df[treffer, , drop = FALSE]
+      }
+      df
+    })
 
-        n_filtered <- sum(treffer)
-        tr("dashboard.scales_count_filtered", lang, n_filtered, n_total)
+    observeEvent(input$dashboard_scale_search, {
+      scales_page(1L)
+    }, ignoreInit = TRUE)
+
+    observeEvent(input$btn_reset_scale_search, {
+      updateTextInput(session, "dashboard_scale_search", value = "")
+      scales_page(1L)
+    })
+
+    bind_pager("sc", scales_page, function() nrow(dashboard_scales_filtered()))
+
+    output$dashboard_scales_count <- renderUI({
+      lang <- get_lang()
+      n_total <- nrow(dashboard_scales_data())
+      suchtext <- if (is.null(input$dashboard_scale_search)) "" else trimws(input$dashboard_scale_search)
+      if (nzchar(suchtext) && n_total > 0L) {
+        tr("dashboard.scales_count_filtered", lang, nrow(dashboard_scales_filtered()), n_total)
       } else {
         tr("dashboard.scales_count_all", lang, n_total)
       }
@@ -713,30 +932,18 @@ dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reacti
 
     output$dashboard_scales_cards <- renderUI({
       lang <- get_lang()
-      df <- dashboard_scales_data()
-      suchtext <- trimws(input$dashboard_scale_search)
+      df_all <- dashboard_scales_filtered()
 
-      if (!is.null(suchtext) && suchtext != "" && nrow(df) > 0) {
-        clean_query <- tolower(suchtext)
-        raw_num <- gsub("^#", "", clean_query)
-        is_num <- grepl("^[0-9]+$", raw_num)
-
-        treffer <- grepl(clean_query, tolower(df$name), fixed = TRUE) |
-                   grepl(clean_query, tolower(df$short_label), fixed = TRUE) |
-                   grepl(clean_query, tolower(paste0("#", df$scale_id)), fixed = TRUE) |
-                   grepl(clean_query, tolower(as.character(df$scale_id)), fixed = TRUE) |
-                   (if (is_num) as.character(df$scale_id) == raw_num else FALSE)
-
-        df <- df[treffer, , drop = FALSE]
-      }
-
-      if (nrow(df) == 0) {
+      if (nrow(df_all) == 0L) {
         return(div(class = "alert alert-light border text-center py-4 my-3",
                    icon("info-circle", class = "me-2 text-muted"),
                    tr("dashboard.scales_empty", lang)))
       }
 
-      cards <- lapply(1:nrow(df), function(i) {
+      pg <- paginate_slice(nrow(df_all), scales_page())
+      df <- df_all[pg$start:pg$end, , drop = FALSE]
+
+      cards <- lapply(seq_len(nrow(df)), function(i) {
         s_id    <- df$scale_id[i]
         s_short <- df$short_label[i]
         s_name  <- df$name[i]
@@ -795,11 +1002,19 @@ dashboardServer <- function(id, db_con, user_id_reactive = NULL, username_reacti
       fluidRow(cards)
     })
 
-    # MODAL: Display rating level descriptions and detailed instructions for the selected scale
+    output$dashboard_scales_pagination <- renderUI({
+      df_all <- dashboard_scales_filtered()
+      if (nrow(df_all) == 0L) return(NULL)
+      pg <- paginate_slice(nrow(df_all), scales_page())
+      build_pagination_bar_ui(ns, "sc", nrow(df_all), pg$page, pg$tot_pages, page_size = page_size, lang = get_lang())
+    })
+
+    # MODAL: Display rating level descriptions only for permitted scales
     observeEvent(input$show_scale_details, {
       lang <- get_lang()
-      s_id <- as.integer(input$show_scale_details)
+      s_id <- suppressWarnings(as.integer(input$show_scale_details))
       req(s_id)
+      if (!is_scale_permitted(s_id)) return()
 
       row <- dbGetQuery(db_con,
                         "SELECT scale_id, short_label, name, max_value, def_desc, def_n_0, def_n_1, def_n_2, def_n_3, def_n_4, def_n_5 FROM scale_definitions WHERE scale_id = ?",

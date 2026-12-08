@@ -111,6 +111,15 @@ adminUI <- function(id, lang = "en", selected_subtab = "tab_users") {
                          icon = icon("user-plus"), class = "btn btn-primary btn-sm")
           ),
           hr(),
+          div(
+            class = "alert alert-warning d-flex align-items-start gap-2 py-2 px-3 mb-3 small",
+            icon("exclamation-triangle", class = "mt-1"),
+            div(
+              tags$strong(tr("admin.users.no_recovery_title", lang)),
+              " ",
+              tr("admin.users.no_recovery_banner", lang)
+            )
+          ),
 
           fluidRow(
             column(
@@ -596,7 +605,11 @@ adminUI <- function(id, lang = "en", selected_subtab = "tab_users") {
           div(class = "mt-4"),
 
           h5(class = "mb-2", tr("admin.diag_audit_title", lang)),
-          uiOutput(ns("db_diag_integrity_audit"))
+          uiOutput(ns("db_diag_integrity_audit")),
+          div(class = "mt-4"),
+
+          h5(class = "mb-2", tr("admin.diag_sec_log_title", lang)),
+          uiOutput(ns("db_diag_security_log"))
         )
       )
     )

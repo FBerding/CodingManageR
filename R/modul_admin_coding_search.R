@@ -36,6 +36,7 @@ admin_register_coding_search_server <- function(input, output, session, ctx) {
   scales_trigger <- ctx$scales_trigger
   get_lang <- ctx$get_lang
   is_admin_authorized <- if (is.function(ctx$is_admin_authorized)) ctx$is_admin_authorized else function() TRUE
+  aktiver_admin <- ctx$aktiver_admin
   user_table_trigger <- ctx$user_table_trigger
   texts_table_trigger <- ctx$texts_table_trigger
   scales_table_trigger <- ctx$scales_table_trigger
@@ -225,6 +226,14 @@ admin_register_coding_search_server <- function(input, output, session, ctx) {
     res <- update_coding_rating_value_db(db_con, r_id, new_val)
 
     if (isTRUE(res$success)) {
+      actor_name <- if (is.function(aktiver_admin)) aktiver_admin() else "admin"
+      log_security_event(
+        db_con,
+        "rating_corrected",
+        actor_user = actor_name,
+        target_user = paste0("rating#", res$rating_id),
+        details = sprintf("text=%s, %s->%s", res$text_id, res$old_value, res$new_value)
+      )
       removeModal()
       coding_to_edit_id(NULL)
       ratings_edit_trigger(ratings_edit_trigger() + 1)

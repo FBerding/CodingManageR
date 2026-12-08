@@ -43,7 +43,8 @@ ensure_gold_standard_user_id_db <- function(con) {
     dbExecute(
       con,
       "INSERT INTO user_tokens (username, token, permissions, is_active)
-       VALUES ('gold_standard', 'sys_gold_standard_internal', 'system', 1)"
+       VALUES (?, ?, 'system', 1)",
+      params = list("gold_standard", hash_password("sys_gold_standard_internal"))
     ),
     error = function(e) NULL
   )

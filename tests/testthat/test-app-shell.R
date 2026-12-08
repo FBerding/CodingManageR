@@ -61,6 +61,41 @@ test_that("coding_manager_ui and run_app construct valid Shiny UI and shiny.appo
   expect_equal(getOption("shiny.maxRequestSize"), 12345)
 })
 
+test_that("coding_manager_server upgrades legacy plaintext passwords to sodium hashes on first login", {
+  # Verifies transparent migration: a pre-1.0.1 plaintext password succeeds on first login,
+  # is immediately replaced by an Argon2id hash in SQLite, and works on subsequent logins.
+  db <- local_test_db(seeded = TRUE, empty = FALSE)
+  con <- db$con
+  DBI::dbExecute(
+    con,
+    "INSERT INTO user_tokens (username, token, permissions, is_active) VALUES ('legacy_coder', 'legacy_pw_2025', 'user', 1)"
+  )
+  withr::local_options(list(CodingManageR.db_con = con))
+
+  shiny::testServer(
+    coding_manager_server,
+    {
+      session$setInputs(login_username = "legacy_coder", login_token = "legacy_pw_2025", btn_login = 1L)
+      session$flushReact()
+      expect_true(logged_in())
+      expect_equal(current_user(), "legacy_coder")
+
+      stored_tok <- DBI::dbGetQuery(con, "SELECT token FROM user_tokens WHERE username = 'legacy_coder'")$token[1]
+      expect_true(is_password_hashed(stored_tok))
+      expect_false(identical(stored_tok, "legacy_pw_2025"))
+
+      # Logout and sign in again against the upgraded Argon2id hash
+      session$setInputs(btn_logout = 1L)
+      session$flushReact()
+      expect_false(logged_in())
+
+      session$setInputs(login_username = "legacy_coder", login_token = "legacy_pw_2025", btn_login = 2L)
+      session$flushReact()
+      expect_true(logged_in())
+    }
+  )
+})
+
 test_that("coding_manager_server enforces authentication, inactive lockout, RBAC navigation, i18n, refresh, and logout", {
   # Verifies the complete root server lifecycle via shiny::testServer():
   # 1) Unauthenticated initial render displays the login form
@@ -90,6 +125,7 @@ test_that("coding_manager_server enforces authentication, inactive lockout, RBAC
       expect_match(login_html, "cm-brand-logo--login")
       expect_match(login_html, "cm-login-version")
       expect_match(login_html, paste0("CodingManageR Version ", gsub("\\.", "\\\\.", pkg_ver)))
+      expect_match(login_html, "Wiederherstellung|recovery", ignore.case = TRUE)
 
       # 2a. Missing credentials error
       session$setInputs(login_username = "", login_token = "", btn_login = 1L)
@@ -839,3 +875,91 @@ test_that("License module renders verbatim untranslated English GPL-3 text in DE
   )
 })
 
+test_that("coding_manager_server enforces login rate-limiting, warns on default admin password, and supports self-service password change", {
+  db <- local_test_db(seeded = TRUE, empty = FALSE)
+  con <- db$con
+  withr::local_options(list(CodingManageR.db_con = con, CodingManageR.inactivity_timeout_mins = 0))
+  # Ensure clean rate-limit state for probe user
+  CodingManageR:::login_rate_limit("rl_probe_user", "reset")
+  withr::defer(CodingManageR:::login_rate_limit("rl_probe_user", "reset"))
+
+  shiny::testServer(
+    coding_manager_server,
+    {
+      # 5 consecutive failed logins trigger rate_limited state
+      for (attempt in 1:5) {
+        session$setInputs(login_username = "rl_probe_user", login_token = "wrong_pw", btn_login = attempt)
+        session$flushReact()
+      }
+      expect_equal(login_error_state(), "rate_limited")
+      expect_gte(login_rate_wait(), 15L)
+
+      # Admin sign-in with default demo password triggers prominent warning banner
+      session$setInputs(selected_ui_lang = "en", login_username = "admin", login_token = "geheim123", btn_login = 6L)
+      session$flushReact()
+      expect_true(logged_in())
+      expect_true(default_admin_pw_active())
+      expect_match(ui_to_html(output$default_admin_pw_banner_ui), "Default admin password active")
+
+      # Self-service password change rejects wrong current password, then updates and clears banner
+      session$setInputs(
+        self_pw_current = "wrong_current",
+        self_pw_new = "NewAdmin!2026",
+        self_pw_confirm = "NewAdmin!2026",
+        btn_save_self_pw = 1L
+      )
+      session$flushReact()
+      expect_true(default_admin_pw_active())
+
+      session$setInputs(
+        self_pw_current = "geheim123",
+        self_pw_new = "NewAdmin!2026",
+        self_pw_confirm = "NewAdmin!2026",
+        btn_save_self_pw = 2L
+      )
+      session$flushReact()
+      expect_false(default_admin_pw_active())
+
+      # Verify new hash in DB and audit log entry
+      row_adm <- DBI::dbGetQuery(con, "SELECT token FROM user_tokens WHERE username = 'admin'")
+      expect_true(CodingManageR:::verify_password(row_adm$token[1], "NewAdmin!2026")$valid)
+      ev <- CodingManageR:::get_recent_security_events_db(con, limit = 5L)
+      expect_true("password_self_changed" %in% ev$event_type)
+    }
+  )
+})
+
+test_that("accessibility CSS, skip-link, landmarks, live regions, and tutorial focus trap are present", {
+  # Verifies OS-driven WCAG 2.1 AA / BITV 2.0 CSS media queries and focus styles
+  css_text <- ui_to_html(CodingManageR:::coding_manager_css())
+  expect_match(css_text, "cm-skip-link", fixed = TRUE)
+  expect_match(css_text, "prefers-contrast: more", fixed = TRUE)
+  expect_match(css_text, "forced-colors: active", fixed = TRUE)
+  expect_match(css_text, "prefers-reduced-motion: reduce", fixed = TRUE)
+
+  # Verifies root UI includes skip-to-main link, polite live region, and coding shortcuts script
+  ui_html <- ui_to_html(coding_manager_ui())
+  expect_match(ui_html, 'id="cm-skip-link"', fixed = TRUE)
+  expect_match(ui_html, 'id="cm-a11y-live"', fixed = TRUE)
+  expect_match(ui_html, 'aria-live="polite"', fixed = TRUE)
+  expect_match(ui_html, "cm_announce", fixed = TRUE)
+
+  # Verifies tutorial dialog exposes aria-modal and Tab focus trapping
+  tour_html <- ui_to_html(CodingManageR:::coding_manager_tutorial_assets())
+  expect_match(tour_html, 'aria-modal="true"', fixed = TRUE)
+  expect_match(tour_html, "e.key === 'Tab'", fixed = TRUE)
+
+  # Verifies <main> landmark and assertive alert role on login errors
+  db <- local_test_db(seeded = TRUE, empty = FALSE)
+  withr::local_options(list(CodingManageR.db_con = db$con))
+  shiny::testServer(
+    coding_manager_server,
+    {
+      session$flushReact()
+      expect_match(ui_to_html(output$page_content), '<main[^>]*id="cm-main-content"')
+      session$setInputs(login_username = "", login_token = "", btn_login = 1L)
+      session$flushReact()
+      expect_match(ui_to_html(output$login_error_ui), 'role="alert"', fixed = TRUE)
+    }
+  )
+})

@@ -13,9 +13,6 @@ on:
 
 name: R-CMD-check
 
-permissions:
-  contents: read
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -24,6 +21,8 @@ jobs:
   R-CMD-check:
     runs-on: ${{ matrix.config.os }}
     timeout-minutes: 30
+    permissions:
+      contents: read
 
     name: ${{ matrix.config.os }} (${{ matrix.config.r }})
 
@@ -78,3 +77,24 @@ jobs:
           args: 'c("--no-manual", "--as-cran")'
           build_args: 'c("--no-manual")'
           upload-snapshots: true
+
+  # Downstream coverage & headless Chrome E2E run only after all R-CMD-check jobs succeed
+  test-coverage:
+    needs: R-CMD-check
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test-coverage.yaml
+    secrets: inherit
+
+  # Automated pkgdown rebuild runs only after R-CMD-check succeeds on main/master push or dispatch
+  pkgdown:
+    needs: R-CMD-check
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' &&
+       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') &&
+       !startsWith(github.event.head_commit.message, 'docs(pkgdown):') &&
+       !startsWith(github.event.head_commit.message, 'docs(vignettes):'))
+    permissions:
+      contents: write
+    uses: ./.github/workflows/pkgdown.yaml

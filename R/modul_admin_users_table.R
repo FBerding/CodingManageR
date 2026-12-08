@@ -58,13 +58,14 @@ admin_register_users_table_server <- function(input, output, session, ctx) {
   filtered_users_data <- reactive({
     user_table_trigger()
 
+    # Never fetch password hashes into the browser-rendered user table
     users_df <- tryCatch({
       dbGetQuery(
         db_con,
-        "SELECT user_id, username, CASE WHEN LOWER(COALESCE(permissions, '')) IN ('admin', 'system') THEN NULL ELSE token END AS token, permissions, is_active FROM user_tokens ORDER BY permissions ASC, user_id ASC"
+        "SELECT user_id, username, permissions, is_active FROM user_tokens ORDER BY permissions ASC, user_id ASC"
       )
     }, error = function(e) {
-      data.frame(user_id = integer(0), username = character(0), token = character(0), permissions = character(0), is_active = integer(0))
+      data.frame(user_id = integer(0), username = character(0), permissions = character(0), is_active = integer(0))
     })
 
     suchtext <- trimws(input$user_search_query)
@@ -133,7 +134,8 @@ admin_register_users_table_server <- function(input, output, session, ctx) {
         tags$strong(tr("admin.users.pagination_showing", lang, start_idx, end_idx, total_rows)),
         paste0(" (", tr("common.page_x_of_y", lang, cur_page, tot_pages), ")")
       ),
-      div(
+      tags$nav(
+        `aria-label` = tr("common.page_label", lang),
         class = "d-flex align-items-center gap-2",
         actionButton(ns("btn_users_first"), paste0("\u00ab ", tr("common.first", lang)), class = "btn-sm btn-outline-secondary", disabled = if (cur_page <= 1) "disabled" else NULL),
         actionButton(ns("btn_users_prev"), paste0("\u2039 ", tr("common.previous", lang)), class = "btn-sm btn-outline-primary", disabled = if (cur_page <= 1) "disabled" else NULL),
@@ -145,6 +147,7 @@ admin_register_users_table_server <- function(input, output, session, ctx) {
             type = "number",
             class = "form-control form-control-sm text-center",
             style = "width: 65px; display: inline-block;",
+            `aria-label` = tr("common.page_label", lang),
             value = cur_page,
             min = 1,
             max = tot_pages,
@@ -216,7 +219,6 @@ admin_register_users_table_server <- function(input, output, session, ctx) {
     rows <- lapply(1:nrow(page_df), function(i) {
       u_id     <- as.integer(page_df$user_id[i])
       u_name   <- page_df$username[i]
-      u_tok    <- page_df$token[i]
       u_perm   <- page_df$permissions[i]
       u_active <- as.integer(page_df$is_active[i])
       is_self  <- (!is.null(logged_in_id) && u_id == logged_in_id) || (u_name == logged_in)
@@ -314,7 +316,7 @@ admin_register_users_table_server <- function(input, output, session, ctx) {
       )
 
       delete_btn <- if (is_self) {
-        tags$button(class = "btn btn-sm btn-outline-secondary", disabled = "disabled", title = tr("admin.users.self_protect_tip", lang), icon("trash"))
+        tags$button(type = "button", class = "btn btn-sm btn-outline-secondary", disabled = "disabled", title = tr("admin.users.self_protect_tip", lang), `aria-label` = tr("admin.users.self_protect_tip", lang), icon("trash"))
       } else {
         actionButton(
           inputId = ns(paste0("btn_del_", safe_id)),
@@ -325,16 +327,13 @@ admin_register_users_table_server <- function(input, output, session, ctx) {
         )
       }
 
-      token_cell <- if (is_protected_token_role(u_perm) || is.na(u_tok)) {
-        tags$span(
-          class = "text-muted small",
-          title = tr("admin.users.token_hidden_tip", lang),
-          icon("lock", class = "me-1"),
-          "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
-        )
-      } else {
-        tags$code(u_tok)
-      }
+      # All credentials are stored as one-way sodium hashes and always masked in UI
+      token_cell <- tags$span(
+        class = "text-muted small",
+        title = tr("admin.users.token_hidden_tip", lang),
+        icon("lock", class = "me-1"),
+        "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
+      )
 
       tags$tr(
         class = if (u_active == 0) "table-light text-muted" else "",
@@ -363,14 +362,14 @@ admin_register_users_table_server <- function(input, output, session, ctx) {
         tags$thead(
           class = "table-light",
           tags$tr(
-            tags$th(style = "width: 70px;", tr("admin.users.col_id", lang)),
-            tags$th(tr("admin.users.col_username", lang)),
-            tags$th(tr("admin.users.col_token_header", lang)),
-            tags$th(tr("admin.users.col_role", lang)),
-            tags$th(tr("admin.users.col_status_login", lang)),
-            tags$th(tr("admin.users.col_sources", lang)),
-            tags$th(tr("admin.users.col_scales", lang)),
-            tags$th(style = "text-align: right;", tr("common.actions", lang))
+            tags$th(scope = "col", style = "width: 70px;", tr("admin.users.col_id", lang)),
+            tags$th(scope = "col", tr("admin.users.col_username", lang)),
+            tags$th(scope = "col", tr("admin.users.col_token_header", lang)),
+            tags$th(scope = "col", tr("admin.users.col_role", lang)),
+            tags$th(scope = "col", tr("admin.users.col_status_login", lang)),
+            tags$th(scope = "col", tr("admin.users.col_sources", lang)),
+            tags$th(scope = "col", tr("admin.users.col_scales", lang)),
+            tags$th(scope = "col", style = "text-align: right;", tr("common.actions", lang))
           )
         ),
         tags$tbody(rows)
@@ -405,6 +404,7 @@ admin_register_users_table_server <- function(input, output, session, ctx) {
 
     tryCatch({
       dbExecute(db_con, "UPDATE user_tokens SET is_active = ? WHERE user_id = ?", params = list(new_status, u_id))
+      log_security_event(db_con, "user_status_changed", actor_user = aktiver_admin(), target_user = u_name, details = paste0("is_active=", new_status))
       user_table_trigger(user_table_trigger() + 1)
       if (new_status == 1) {
         showNotification(tr("admin.users.notif_status_active", lang, u_name, u_id), type = "message")
@@ -412,7 +412,7 @@ admin_register_users_table_server <- function(input, output, session, ctx) {
         showNotification(tr("admin.users.notif_status_inactive", lang, u_name, u_id), type = "warning")
       }
     }, error = function(e) {
-      showNotification(tr("admin.users.notif_status_err", lang, e$message), type = "error")
+      showNotification(format_safe_ui_error(e, lang, "toggle_user_status"), type = "error")
     })
   })
 
@@ -570,7 +570,7 @@ admin_register_users_table_server <- function(input, output, session, ctx) {
       user_table_trigger(user_table_trigger() + 1)
       showNotification(tr("admin.users.notif_sources_updated", lang, u_name, u_id), type = "message")
     }, error = function(e) {
-      showNotification(paste0(tr("common.error", lang), ": ", e$message), type = "error")
+      showNotification(format_safe_ui_error(e, lang, "save_user_sources"), type = "error")
     })
   })
 

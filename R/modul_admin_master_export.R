@@ -793,7 +793,7 @@ admin_register_master_export_server <- function(input, output, session, ctx) {
         master_dataset$source_id <- NULL
       }
 
-      write.csv2(master_dataset, file, row.names = FALSE, fileEncoding = "UTF-8")
+      write.csv2(sanitize_csv_dataframe(master_dataset), file, row.names = FALSE, fileEncoding = "UTF-8")
     }
   )
 

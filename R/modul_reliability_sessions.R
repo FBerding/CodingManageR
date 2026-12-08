@@ -412,7 +412,7 @@ reliabilitySessionsServer <- function(id,
         showNotification(tr("rel_sessions.notif_created", lang, title_val, n_val), type = "message", duration = 6)
         invisible(new_sid)
       }, error = function(e) {
-        showNotification(paste0(tr("common.error", lang), ": ", e$message), type = "error", duration = 10)
+        showNotification(format_safe_ui_error(e, lang, "rel_session_create"), type = "error", duration = 10)
       })
     })
 
@@ -505,7 +505,7 @@ reliabilitySessionsServer <- function(id,
         msg_key <- if (identical(new_st, "closed")) "rel_sessions.notif_closed" else "rel_sessions.notif_reopened"
         showNotification(tr(msg_key, lang), type = "message")
       }, error = function(e) {
-        showNotification(paste0(tr("common.error", lang), ": ", e$message), type = "error")
+        showNotification(format_safe_ui_error(e, lang, "rel_session_status"), type = "error")
       })
     }
 
@@ -577,7 +577,7 @@ reliabilitySessionsServer <- function(id,
         sessions_trigger(sessions_trigger() + 1L)
         showNotification(tr("rel_sessions.notif_deleted", lang), type = "message")
       }, error = function(e) {
-        showNotification(paste0(tr("common.error", lang), ": ", e$message), type = "error")
+        showNotification(format_safe_ui_error(e, lang, "rel_session_delete"), type = "error")
       })
     })
 
@@ -642,7 +642,8 @@ reliabilitySessionsServer <- function(id,
           session_id = sid,
           text_id = tid,
           user_id = u_info$id,
-          bewertung = val
+          bewertung = val,
+          is_admin = identical(u_info$permissions, "admin")
         )
         sessions_trigger(sessions_trigger() + 1L)
 
@@ -665,7 +666,7 @@ reliabilitySessionsServer <- function(id,
           if (length(rem) > 0L) current_item_idx(as.integer(rem[1]))
         }
       }, error = function(e) {
-        showNotification(paste0(tr("common.error", lang), ": ", e$message), type = "error", duration = 8)
+        showNotification(format_safe_ui_error(e, lang, "rel_session_save_rating"), type = "error", duration = 8)
       })
     })
 

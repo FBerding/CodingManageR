@@ -433,21 +433,22 @@ admin_register_reliability_server <- function(input, output, session, ctx) {
     plot_data$plot_val <- ifelse(is.na(plot_data$val), 0, plot_data$val)
     plot_data$username <- factor(plot_data$username, levels = plot_data$username[order(plot_data$plot_val, decreasing = FALSE)])
 
+    oi <- cm_okabe_ito_palette()
     color_map <- setNames(
-      c("#166534", "#B45309", "#991B1B", "#94A3B8"),
+      c(oi[["blue"]], oi[["orange"]], oi[["vermilion"]], oi[["neutral"]]),
       c(tier_good, tier_mod, tier_low, tier_none)
     )
 
     p <- ggplot(plot_data, aes(x = username, y = plot_val, fill = tier)) +
-      geom_col(width = 0.55, alpha = 0.92) +
-      geom_hline(yintercept = bench_moderat, linetype = "dashed", color = "#B45309", linewidth = 0.6) +
-      geom_hline(yintercept = bench_gut, linetype = "dashed", color = "#166534", linewidth = 0.6) +
+      geom_col(width = 0.55, alpha = 0.94) +
+      geom_hline(yintercept = bench_moderat, linetype = "dotdash", color = "#92400E", linewidth = 0.65) +
+      geom_hline(yintercept = bench_gut, linetype = "dashed", color = "#005A8D", linewidth = 0.65) +
       annotate("text", x = 0.7, y = bench_moderat,
                label = paste0(tr("metrics.bench_mod_short", lang), " (", bench_moderat, if (is_pct) "%" else "", ")"),
                color = "#92400E", size = 3.2, hjust = 1.05, family = plot_font) +
       annotate("text", x = 0.7, y = bench_gut,
                label = paste0(tr("metrics.bench_good_short", lang), " (", bench_gut, if (is_pct) "%" else "", ")"),
-               color = "#166534", size = 3.2, hjust = 1.05, family = plot_font) +
+               color = "#005A8D", size = 3.2, hjust = 1.05, family = plot_font) +
       geom_text(aes(label = ifelse(is.na(val), tr("common.no_data", lang),
                                    if (is_pct) paste0(sprintf("%.1f", val), " %") else sprintf("%.3f", val))),
                 hjust = -0.15, size = 3.3, fontface = "bold", color = "#1C234A", family = plot_font) +
@@ -464,14 +465,36 @@ admin_register_reliability_server <- function(input, output, session, ctx) {
         panel.grid.major.y = element_blank(),
         panel.grid.major.x = element_line(color = "#E2E5F0"),
         axis.text.y = element_text(face = "bold", color = "#1C234A"),
-        axis.text.x = element_text(color = "#525B70"),
+        axis.text.x = element_text(color = "#475066"),
         legend.position = "bottom",
         legend.title = element_text(size = 9, face = "bold", color = "#1C234A"),
-        legend.text = element_text(size = 9, color = "#525B70")
+        legend.text = element_text(size = 9, color = "#475066")
       )
 
     p
-  })
+  }, alt = reactive({
+    lang <- get_lang()
+    df <- user_reliability_data()
+    metric_col <- if (is.null(input$rel_metric_select)) "cohens_kappa" else input$rel_metric_select
+    meta <- get_reliability_metric_meta(metric_col, lang)
+    vals <- if (nrow(df) > 0L) switch(
+      metric_col,
+      "cohens_kappa" = df$avg_kappa, "alpha_nominal" = df$avg_alpha, "alpha_ordinal" = df$avg_alpha_ord,
+      "fleiss_kappa" = df$avg_fleiss, "kappa_linear" = df$avg_kappa_lin, "kappa_squared" = df$avg_kappa_sq,
+      "gwet_ac1" = df$avg_gwet, "gwet_ac2_quadratic" = df$avg_gwet2, "kendall_w" = df$avg_kendall,
+      "avg_iota2" = df$avg_iota, "iota_index" = df$avg_iota_idx, "accuracy" = df$avg_accuracy,
+      "balanced_accuracy" = df$avg_bal_acc, "macro_f1" = df$avg_f1, "macro_precision" = df$avg_prec,
+      "macro_recall" = df$avg_rec, df$avg_kappa
+    ) else numeric(0)
+    build_plot_alt_text(
+      title = meta$label,
+      values = vals,
+      n_items = nrow(df),
+      is_pct = isTRUE(meta$is_pct),
+      lang = lang,
+      empty_msg = tr("admin.reliability.chart_no_users", lang)
+    )
+  }))
 
   # Main overview table of all users
   output$admin_reliability_table_container <- renderUI({

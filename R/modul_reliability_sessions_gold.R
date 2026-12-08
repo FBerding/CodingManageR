@@ -268,7 +268,7 @@ rel_sessions_register_gold_promotion_server <- function(input, output, session, 
         duration = 8
       )
     }, error = function(e) {
-      showNotification(paste0(tr("common.error", lang), ": ", e$message), type = "error", duration = 8)
+      showNotification(format_safe_ui_error(e, lang, "rel_session_promote_gold"), type = "error", duration = 8)
     })
   })
 

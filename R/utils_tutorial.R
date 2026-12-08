@@ -764,6 +764,7 @@ coding_manager_tutorial_assets <- function() {
             state.tooltipEl.className = 'cm-tour-tooltip';
             state.tooltipEl.setAttribute('role', 'dialog');
             state.tooltipEl.setAttribute('aria-modal', 'true');
+            state.tooltipEl.setAttribute('tabindex', '-1');
             state.tooltipEl.setAttribute('aria-labelledby', 'cm-tour-step-title');
             state.tooltipEl.addEventListener('click', function(e) {
               e.stopPropagation();
@@ -797,6 +798,7 @@ coding_manager_tutorial_assets <- function() {
               (function(partObj) {
                 var btn = document.createElement('button');
                 btn.type = 'button';
+                btn.setAttribute('role', 'tab');
                 btn.className = 'cm-tour-part-btn' + (partObj.part === step.part ? ' cm-tour-part-btn--active' : '');
                 btn.textContent = partObj.label;
                 btn.setAttribute('aria-selected', partObj.part === step.part ? 'true' : 'false');
@@ -930,11 +932,27 @@ coding_manager_tutorial_assets <- function() {
           renderStepContent();
           syncTabsForStep(step);
           waitForTargetAndPosition(step, 10);
+          if (state.tooltipEl && typeof state.tooltipEl.focus === 'function') {
+            state.tooltipEl.focus({preventScroll: true});
+          }
         }
 
         function onKeyDown(e) {
           if (!state.active) return;
-          if (e.key === 'Escape') {
+          if (e.key === 'Tab' && state.tooltipEl) {
+            var focusables = state.tooltipEl.querySelectorAll('button:not([disabled]), [tabindex]:not([tabindex=\"-1\"])');
+            if (focusables.length > 0) {
+              var firstEl = focusables[0];
+              var lastEl = focusables[focusables.length - 1];
+              if (e.shiftKey && (document.activeElement === firstEl || document.activeElement === state.tooltipEl)) {
+                e.preventDefault();
+                lastEl.focus();
+              } else if (!e.shiftKey && document.activeElement === lastEl) {
+                e.preventDefault();
+                firstEl.focus();
+              }
+            }
+          } else if (e.key === 'Escape') {
             e.preventDefault();
             closeTour(true);
           } else if (e.key === 'ArrowRight') {

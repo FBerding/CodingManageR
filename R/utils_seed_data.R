@@ -116,27 +116,36 @@ seed_initial_data <- function(con, empty = TRUE) {
   n_b <- as.integer(dbGetQuery(con, "SELECT COUNT(*) FROM user_tokens")[1, 1])
   report[[tbl]]$n_before <- n_b
 
+  # Parameterized helper to insert initial accounts with sodium Argon2id hashes
+  insert_seed_accounts <- function(accounts) {
+    for (acc in accounts) {
+      dbExecute(
+        con,
+        "INSERT INTO user_tokens (username, token, permissions, is_active) VALUES (?, ?, ?, ?)",
+        params = list(acc$username, hash_password(acc$token), acc$permissions, as.integer(acc$is_active))
+      )
+    }
+  }
+
   if (!empty) {
     if (!skip_demo_seed && n_b == 0) {
-      dbExecute(con, "
-        INSERT INTO user_tokens (username, token, permissions, is_active) VALUES
-        ('admin', 'geheim123', 'admin', 1),
-        ('user1', 'token2026', 'user', 1),
-        ('eva_lindner', 'k9QmP2vX8yLt', 'user', 1),
-        ('markus_meier', 'w7RtA4nM9pQs', 'user', 1),
-        ('inaktiv_demo', 'gesperrt123', 'user', 0),
-        ('historic_user', 'historic_token', 'user', 0),
-        ('gold_standard', 'sys_gold_standard_internal', 'system', 1),
-        ('referenz_experte', 'sys_expert_internal', 'system', 1);
-      ")
+      insert_seed_accounts(list(
+        list(username = "admin",            token = "geheim123",                  permissions = "admin",  is_active = 1L),
+        list(username = "user1",            token = "token2026",                  permissions = "user",   is_active = 1L),
+        list(username = "eva_lindner",      token = "k9QmP2vX8yLt",               permissions = "user",   is_active = 1L),
+        list(username = "markus_meier",     token = "w7RtA4nM9pQs",               permissions = "user",   is_active = 1L),
+        list(username = "inaktiv_demo",     token = "gesperrt123",                permissions = "user",   is_active = 0L),
+        list(username = "historic_user",    token = "historic_token",             permissions = "user",   is_active = 0L),
+        list(username = "gold_standard",    token = "sys_gold_standard_internal", permissions = "system", is_active = 1L),
+        list(username = "referenz_experte", token = "sys_expert_internal",        permissions = "system", is_active = 1L)
+      ))
     }
   } else {
     if (n_b == 0) {
-      dbExecute(con, "
-        INSERT INTO user_tokens (username, token, permissions, is_active) VALUES
-        ('admin', 'geheim123', 'admin', 1),
-        ('historic_user', 'historic_token', 'user', 0);
-      ")
+      insert_seed_accounts(list(
+        list(username = "admin",         token = "geheim123",      permissions = "admin", is_active = 1L),
+        list(username = "historic_user", token = "historic_token", permissions = "user",  is_active = 0L)
+      ))
     }
   }
   n_a <- as.integer(dbGetQuery(con, "SELECT COUNT(*) FROM user_tokens")[1, 1])

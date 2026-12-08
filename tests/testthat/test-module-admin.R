@@ -31,10 +31,13 @@ test_that("adminUI constructs localized tabset markup for all 8 administrative s
   expect_match(ui_en, "adm_en-coding_search_table_container")
   expect_match(ui_en, "adm_en-download_master_dataset_btn")
   expect_match(ui_en, "adm_en-db_diag_summary_cards")
+  expect_match(ui_en, "alert-warning")
+  expect_match(ui_en, "recovery", ignore.case = TRUE)
 
   ui_de <- ui_to_html(adminUI("adm_de", lang = "de"))
   expect_match(ui_de, "adm_de-btn_open_add_user")
   expect_match(ui_de, "adm_de-btn_refresh_diagnostics")
+  expect_match(ui_de, "Wiederherstellung")
 })
 
 test_that("adminServer Subtab 1 (Users): CRUD, validation, self-protection, 25-row pagination, and permissions modals", {
@@ -73,7 +76,9 @@ test_that("adminServer Subtab 1 (Users): CRUD, validation, self-protection, 25-r
       expect_false(grepl("geheim123", users_tbl_html, fixed = TRUE))
       expect_false(grepl("sys_gold_standard_internal", users_tbl_html, fixed = TRUE))
       expect_false(grepl("sys_expert_internal", users_tbl_html, fixed = TRUE))
-      expect_match(users_tbl_html, "token2026")
+      # Passwords/hashes must never be exposed in the table DOM for any role
+      expect_false(grepl("token2026", users_tbl_html, fixed = TRUE))
+      expect_false(grepl("$argon2", users_tbl_html, fixed = TRUE))
       expect_match(ui_to_html(output$users_pagination_controls), "btn_users_next")
 
       session$setInputs(btn_users_next = 1L)
@@ -107,39 +112,83 @@ test_that("adminServer Subtab 1 (Users): CRUD, validation, self-protection, 25-r
       session$flushReact()
 
       # Missing username
-      session$setInputs(new_username = "", new_token = "tok123", new_permissions = "user", new_is_active = TRUE, btn_save_new_user = 1L)
+      session$setInputs(
+        new_username = "", new_token = "tok123", new_token_confirm = "tok123",
+        new_permissions = "user", new_is_active = TRUE, btn_save_new_user = 1L
+      )
       session$flushReact()
       expect_match(ui_to_html(output$add_user_feedback), "alert-danger")
 
       # Missing token
-      session$setInputs(new_username = "fresh_coder", new_token = "", btn_save_new_user = 2L)
+      session$setInputs(new_username = "fresh_coder", new_token = "", new_token_confirm = "", btn_save_new_user = 2L)
+      session$flushReact()
+      expect_match(ui_to_html(output$add_user_feedback), "alert-danger")
+
+      # Mismatched confirmation rejected
+      session$setInputs(new_username = "fresh_coder", new_token = "fresh_tok_99", new_token_confirm = "other_tok_99", btn_save_new_user = 3L)
+      session$flushReact()
+      expect_match(ui_to_html(output$add_user_feedback), "alert-danger")
+
+      # Leading/trailing whitespace rejected (never silently trimmed)
+      session$setInputs(new_username = "fresh_coder", new_token = " fresh_tok_99", new_token_confirm = " fresh_tok_99", btn_save_new_user = 4L)
+      session$flushReact()
+      expect_match(ui_to_html(output$add_user_feedback), "alert-danger")
+
+      # Disallowed control character rejected
+      session$setInputs(new_username = "fresh_coder", new_token = "fresh\ttok", new_token_confirm = "fresh\ttok", btn_save_new_user = 5L)
       session$flushReact()
       expect_match(ui_to_html(output$add_user_feedback), "alert-danger")
 
       # Duplicate username
-      session$setInputs(new_username = "user1", new_token = "dup_tok", btn_save_new_user = 3L)
+      session$setInputs(new_username = "user1", new_token = "dup_tok", new_token_confirm = "dup_tok", btn_save_new_user = 6L)
       session$flushReact()
       expect_match(ui_to_html(output$add_user_feedback), "alert-danger")
 
-      # Valid insert
-      session$setInputs(new_username = "fresh_coder", new_token = "fresh_tok_99", new_permissions = "user", new_is_active = TRUE, btn_save_new_user = 4L)
+      # Valid insert with matching confirmation stores salted sodium Argon2id hash (never plaintext)
+      session$setInputs(
+        new_username = "fresh_coder", new_token = "fresh_tok_99", new_token_confirm = "fresh_tok_99",
+        new_permissions = "user", new_is_active = TRUE, btn_save_new_user = 7L
+      )
       session$flushReact()
       created_u <- DBI::dbGetQuery(con, "SELECT * FROM user_tokens WHERE username = 'fresh_coder'")
       expect_equal(nrow(created_u), 1L)
-      expect_equal(created_u$token[1], "fresh_tok_99")
+      expect_false(identical(created_u$token[1], "fresh_tok_99"))
+      expect_true(is_password_hashed(created_u$token[1]))
+      expect_true(verify_password(created_u$token[1], "fresh_tok_99")$valid)
       fresh_uid <- created_u$user_id[1]
+      fresh_initial_hash <- created_u$token[1]
 
-      # 3. Edit user modal, validation, and valid update
+      # 3. Edit user modal: both blank keeps hash; short, edge-space, mismatch rejected; matching re-hashed
       session$setInputs(trigger_edit_user = fresh_uid, btn_generate_edit_token = 1L)
       session$flushReact()
-      session$setInputs(edit_token = "", edit_permissions = "user", edit_is_active = TRUE, btn_save_edited_user = 1L)
+      session$setInputs(edit_token = "", edit_token_confirm = "", edit_permissions = "user", edit_is_active = TRUE, btn_save_edited_user = 1L)
+      session$flushReact()
+      expect_equal(
+        DBI::dbGetQuery(con, "SELECT token FROM user_tokens WHERE user_id = ?", params = list(fresh_uid))$token[1],
+        fresh_initial_hash
+      )
+
+      session$setInputs(trigger_edit_user = fresh_uid)
+      session$flushReact()
+      session$setInputs(edit_token = "ab", edit_token_confirm = "ab", edit_permissions = "user", edit_is_active = TRUE, btn_save_edited_user = 2L)
       session$flushReact()
       expect_match(ui_to_html(output$edit_user_feedback), "alert-danger")
 
-      session$setInputs(edit_token = "updated_tok_77", edit_permissions = "admin", edit_is_active = TRUE, btn_save_edited_user = 2L)
+      session$setInputs(edit_token = "updated_tok_77", edit_token_confirm = "", edit_permissions = "user", edit_is_active = TRUE, btn_save_edited_user = 3L)
+      session$flushReact()
+      expect_match(ui_to_html(output$edit_user_feedback), "alert-danger")
+
+      session$setInputs(edit_token = "updated_tok_77 ", edit_token_confirm = "updated_tok_77 ", edit_permissions = "user", edit_is_active = TRUE, btn_save_edited_user = 4L)
+      session$flushReact()
+      expect_match(ui_to_html(output$edit_user_feedback), "alert-danger")
+
+      session$setInputs(edit_token = "updated_tok_77", edit_token_confirm = "updated_tok_77", edit_permissions = "admin", edit_is_active = TRUE, btn_save_edited_user = 5L)
       session$flushReact()
       upd_u <- DBI::dbGetQuery(con, "SELECT token, permissions FROM user_tokens WHERE user_id = ?", params = list(fresh_uid))
-      expect_equal(upd_u$token[1], "updated_tok_77")
+      expect_false(identical(upd_u$token[1], "updated_tok_77"))
+      expect_true(is_password_hashed(upd_u$token[1]))
+      expect_true(verify_password(upd_u$token[1], "updated_tok_77")$valid)
+      expect_false(verify_password(upd_u$token[1], "fresh_tok_99")$valid)
       expect_equal(upd_u$permissions[1], "admin")
 
       # 4. Toggle active/inactive status + self-deactivation guard
@@ -743,29 +792,36 @@ test_that("adminServer handles coordinator fallbacks, user self-edit/permissions
       })
 
       # Admin self-edit modal & save:
-      # 1) Blank password keeps existing password unchanged and keeps role = admin, is_active = 1
+      initial_admin_hash <- DBI::dbGetQuery(con, "SELECT token FROM user_tokens WHERE user_id = ?", params = list(admin_id))$token[1]
+      expect_true(is_password_hashed(initial_admin_hash))
+      expect_true(verify_password(initial_admin_hash, "geheim123")$valid)
+
+      # 1) Blank password fields keep existing hash unchanged and keep role = admin, is_active = 1
       session$setInputs(trigger_edit_user = admin_id)
       session$flushReact()
-      session$setInputs(edit_token = "", edit_permissions = "user", edit_is_active = 0L, btn_save_edited_user = 1L)
+      session$setInputs(edit_token = "", edit_token_confirm = "", edit_permissions = "user", edit_is_active = 0L, btn_save_edited_user = 1L)
       session$flushReact()
       adm_row <- DBI::dbGetQuery(con, "SELECT token, permissions, is_active FROM user_tokens WHERE user_id = ?", params = list(admin_id))
-      expect_equal(adm_row$token[1], "geheim123")
+      expect_equal(adm_row$token[1], initial_admin_hash)
       expect_equal(adm_row$permissions[1], "admin")
       expect_equal(adm_row$is_active[1], 1L)
 
-      # 2) Non-empty too-short password (<4 chars) rejected with alert-danger and leaves token unchanged
+      # 2) Non-empty too-short password (<4 chars) rejected with alert-danger and leaves hash unchanged
       session$setInputs(trigger_edit_user = admin_id)
       session$flushReact()
-      session$setInputs(edit_token = "ab", edit_permissions = "user", edit_is_active = 0L, btn_save_edited_user = 2L)
+      session$setInputs(edit_token = "ab", edit_token_confirm = "ab", edit_permissions = "user", edit_is_active = 0L, btn_save_edited_user = 2L)
       session$flushReact()
       expect_match(ui_to_html(output$edit_user_feedback), "alert-danger")
-      expect_equal(DBI::dbGetQuery(con, "SELECT token FROM user_tokens WHERE user_id = ?", params = list(admin_id))$token[1], "geheim123")
+      expect_equal(DBI::dbGetQuery(con, "SELECT token FROM user_tokens WHERE user_id = ?", params = list(admin_id))$token[1], initial_admin_hash)
 
-      # 3) Valid new password updates token while preserving admin role and active status
-      session$setInputs(edit_token = "admin_new_pw_99", edit_permissions = "user", edit_is_active = 0L, btn_save_edited_user = 3L)
+      # 3) Valid matching new password stores new sodium hash while preserving admin role and active status
+      session$setInputs(edit_token = "admin_new_pw_99", edit_token_confirm = "admin_new_pw_99", edit_permissions = "user", edit_is_active = 0L, btn_save_edited_user = 3L)
       session$flushReact()
       adm_upd <- DBI::dbGetQuery(con, "SELECT token, permissions, is_active FROM user_tokens WHERE user_id = ?", params = list(admin_id))
-      expect_equal(adm_upd$token[1], "admin_new_pw_99")
+      expect_false(identical(adm_upd$token[1], "admin_new_pw_99"))
+      expect_true(is_password_hashed(adm_upd$token[1]))
+      expect_true(verify_password(adm_upd$token[1], "admin_new_pw_99")$valid)
+      expect_false(verify_password(adm_upd$token[1], "geheim123")$valid)
       expect_equal(adm_upd$permissions[1], "admin")
       expect_equal(adm_upd$is_active[1], 1L)
 
@@ -1163,6 +1219,7 @@ test_that("adminServer enforces server-side RBAC for non-admin roles and audits 
       session$setInputs(
         new_username = "rogue_admin",
         new_token = "rogue_token_123",
+        new_token_confirm = "rogue_token_123",
         new_permissions = "admin",
         btn_save_new_user = 1L,
         trigger_toggle_user_status = user1_id
@@ -1203,5 +1260,89 @@ test_that("adminServer enforces server-side RBAC for non-admin roles and audits 
     }
   )
 })
+
+test_that("adminServer validates user roles and hardens CSV table/user_tokens imports", {
+  db <- local_test_db(seeded = TRUE, empty = FALSE)
+  con <- db$con
+  n_users_start <- DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM user_tokens")$n[1]
+
+  shiny::testServer(
+    adminServer,
+    args = list(
+      db_con = con,
+      current_user = shiny::reactiveVal("admin"),
+      current_user_id = shiny::reactiveVal(1L),
+      scales_trigger = shiny::reactiveVal(0L),
+      current_lang = shiny::reactiveVal("en"),
+      current_role = shiny::reactiveVal("admin")
+    ),
+    {
+      # 1. Invalid role/status values are normalized on user creation
+      session$setInputs(
+        new_username = "norm_coder",
+        new_token = "ValidPass123",
+        new_token_confirm = "ValidPass123",
+        new_permissions = "superadmin",
+        new_is_active = 99L,
+        btn_save_new_user = 1L
+      )
+      session$flushReact()
+      created <- DBI::dbGetQuery(
+        con,
+        "SELECT permissions, is_active FROM user_tokens WHERE username = 'norm_coder'"
+      )
+      expect_equal(nrow(created), 1L)
+      expect_equal(created$permissions[1], "user")
+      expect_equal(as.integer(created$is_active[1]), 1L)
+
+      # 2. Disallowed target table in pending_import is blocked
+      n_after_create <- DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM user_tokens")$n[1]
+      expect_equal(n_after_create, n_users_start + 1L)
+
+      pending_import(list(
+        table = "sqlite_master",
+        data = data.frame(name = "x", stringsAsFactors = FALSE),
+        pk = "name"
+      ))
+      session$setInputs(btn_confirm_append_table = 1L)
+      session$flushReact()
+
+      # 3. user_tokens CSV import with invalid role is rejected
+      pending_import(list(
+        table = "user_tokens",
+        data = data.frame(
+          user_id = 9001L,
+          username = "bad_role_csv",
+          token = "ValidPass123",
+          permissions = "superadmin",
+          is_active = 1L,
+          stringsAsFactors = FALSE
+        ),
+        pk = "user_id"
+      ))
+      session$setInputs(btn_confirm_append_table = 2L)
+      session$flushReact()
+      expect_equal(DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM user_tokens")$n[1], n_after_create)
+
+      # 4. user_tokens CSV import with whitespace-padded plaintext password is rejected
+      pending_import(list(
+        table = "user_tokens",
+        data = data.frame(
+          user_id = 9002L,
+          username = "bad_pw_csv",
+          token = " bad_pw ",
+          permissions = "user",
+          is_active = 1L,
+          stringsAsFactors = FALSE
+        ),
+        pk = "user_id"
+      ))
+      session$setInputs(btn_confirm_append_table = 3L)
+      session$flushReact()
+      expect_equal(DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM user_tokens")$n[1], n_after_create)
+    }
+  )
+})
+
 
 

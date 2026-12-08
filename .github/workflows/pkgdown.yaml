@@ -4,21 +4,14 @@
 # Rebuilds the static documentation site into docs/ automatically on pushes to
 # main/master (ignoring docs/-only commits and bot doc commits to prevent loops)
 # and supports on-demand runs via workflow_dispatch.
+# Invoked exclusively via workflow_call from R-CMD-check.yaml after R CMD check passes.
 on:
-  push:
-    branches: [main, master]
-    paths-ignore:
-      - "docs/**"
-  workflow_dispatch:
+  workflow_call:
 
 name: pkgdown
 
 permissions:
   contents: write
-
-concurrency:
-  group: pkgdown-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   pkgdown:

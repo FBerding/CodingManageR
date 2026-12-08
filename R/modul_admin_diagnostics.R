@@ -315,12 +315,12 @@ admin_register_diagnostics_server <- function(input, output, session, ctx) {
       tags$table(class = "table table-sm table-hover table-bordered align-middle text-center",
         tags$thead(class = "table-light small",
           tags$tr(
-            tags$th(style = "width: 50px;", tr("admin.diag_col_no", lang)),
-            tags$th(class = "text-start", tr("admin.diag_col_sql_table", lang)),
-            tags$th(tr("admin.diag_col_schema_status", lang)),
-            tags$th(tr("admin.diag_col_col_count", lang)),
-            tags$th(tr("admin.diag_col_record_rows", lang)),
-            tags$th(tr("admin.diag_col_checksum_status", lang))
+            tags$th(scope = "col", style = "width: 50px;", tr("admin.diag_col_no", lang)),
+            tags$th(scope = "col", class = "text-start", tr("admin.diag_col_sql_table", lang)),
+            tags$th(scope = "col", tr("admin.diag_col_schema_status", lang)),
+            tags$th(scope = "col", tr("admin.diag_col_col_count", lang)),
+            tags$th(scope = "col", tr("admin.diag_col_record_rows", lang)),
+            tags$th(scope = "col", tr("admin.diag_col_checksum_status", lang))
           )
         ),
         tags$tbody(
@@ -379,6 +379,48 @@ admin_register_diagnostics_server <- function(input, output, session, ctx) {
           tags$span(class = paste0("badge font-monospace ", badge_class), badge_text)
         )
       })
+    )
+  })
+
+  # Render: 4. Recent security & audit events (optional table, created on first write)
+  output$db_diag_security_log <- renderUI({
+    if (!is_admin_authorized()) return(NULL)
+    lang <- get_lang()
+    diagnostics_trigger()
+    user_table_trigger()
+    ratings_edit_trigger()
+
+    events <- get_recent_security_events_db(db_con, limit = 25L)
+    if (nrow(events) == 0L) {
+      return(div(class = "alert alert-light border text-muted small mb-0", tr("admin.diag_sec_log_empty", lang)))
+    }
+
+    tags$div(
+      class = "table-responsive",
+      tags$table(
+        class = "table table-sm table-hover table-bordered align-middle mb-0",
+        tags$thead(
+          class = "table-light small",
+          tags$tr(
+            tags$th(scope = "col", tr("admin.diag_sec_col_time", lang)),
+            tags$th(scope = "col", tr("admin.diag_sec_col_event", lang)),
+            tags$th(scope = "col", tr("admin.diag_sec_col_actor", lang)),
+            tags$th(scope = "col", tr("admin.diag_sec_col_target", lang)),
+            tags$th(scope = "col", tr("admin.diag_sec_col_details", lang))
+          )
+        ),
+        tags$tbody(
+          lapply(seq_len(nrow(events)), function(i) {
+            tags$tr(
+              tags$td(class = "font-monospace small text-muted", as.character(events$created_at[i])),
+              tags$td(tags$span(class = "badge bg-light text-dark border font-monospace", as.character(events$event_type[i]))),
+              tags$td(class = "small", as.character(events$actor_user[i])),
+              tags$td(class = "small", as.character(events$target_user[i])),
+              tags$td(class = "small text-muted", as.character(events$details[i]))
+            )
+          })
+        )
+      )
     )
   })
 

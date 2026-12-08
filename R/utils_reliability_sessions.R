@@ -333,6 +333,30 @@ recalculate_reliability_session_metrics_db <- function(con, session_id) {
   mr
 }
 
+# Internal helper checking whether a user may access a reliability session
+user_can_access_reliability_session_db <- function(con, session_id, user_id, kategorie, created_by, is_admin = FALSE) {
+  if (isTRUE(is_admin)) return(TRUE)
+  uid <- suppressWarnings(as.integer(user_id)[1])
+  if (is.na(uid)) return(FALSE)
+  if (!is.na(created_by) && identical(as.integer(created_by), uid)) return(TRUE)
+
+  perm_scales <- tryCatch(
+    as.character(dbGetQuery(con, "SELECT scale_id FROM user_scale_permissions WHERE user_id = ?", params = list(uid))$scale_id),
+    error = function(e) character(0)
+  )
+  if (as.character(kategorie) %in% perm_scales) return(TRUE)
+
+  n_my <- tryCatch(
+    as.integer(dbGetQuery(
+      con,
+      "SELECT COUNT(*) AS n FROM reliability_session_ratings WHERE session_id = ? AND user_id = ?",
+      params = list(as.integer(session_id), uid)
+    )$n[1]),
+    error = function(e) 0L
+  )
+  !is.na(n_my) && n_my > 0L
+}
+
 #' Save or Update a Blind Coder Rating Inside a Reliability Session
 #'
 #' Atomically upserts a user's score for one item in an open reliability session
@@ -345,11 +369,12 @@ recalculate_reliability_session_metrics_db <- function(con, session_id) {
 #' @param text_id Integer text identifier (must belong to `session_id`).
 #' @param user_id Integer user identifier.
 #' @param bewertung Integer rating value (`0..max_value`).
+#' @param is_admin Optional logical enforcing session access checks when non-NULL.
 #'
 #' @return Invisibly returns `TRUE`.
 #' @keywords internal
 #' @noRd
-save_reliability_session_rating_db <- function(con, session_id, text_id, user_id, bewertung) {
+save_reliability_session_rating_db <- function(con, session_id, text_id, user_id, bewertung, is_admin = NULL) {
   if (is.null(con)) stop("Invalid database connection (NULL).")
   sid <- as.integer(session_id)[1]
   tid <- as.integer(text_id)[1]
@@ -360,14 +385,31 @@ save_reliability_session_rating_db <- function(con, session_id, text_id, user_id
     stop("Invalid rating arguments supplied.")
   }
 
+  cast_type <- if (is_mysql_connection(con)) "CHAR" else "TEXT"
   sess <- dbGetQuery(
     con,
-    "SELECT status FROM reliability_sessions WHERE session_id = ? LIMIT 1",
+    paste0(
+      "SELECT rs.status, rs.kategorie, rs.created_by, COALESCE(sd.max_value, 5) AS scale_max_value ",
+      "FROM reliability_sessions rs ",
+      "LEFT JOIN scale_definitions sd ON CAST(sd.scale_id AS ", cast_type, ") = rs.kategorie OR sd.name = rs.kategorie ",
+      "WHERE rs.session_id = ? LIMIT 1"
+    ),
     params = list(sid)
   )
   if (nrow(sess) == 0L) stop("Reliability session not found.")
   if (!identical(as.character(sess$status[1]), "open")) {
     stop("Cannot save rating: reliability session is closed.")
+  }
+  if (!is.null(is_admin) && !user_can_access_reliability_session_db(
+    con, sid, uid, sess$kategorie[1], sess$created_by[1], is_admin = isTRUE(is_admin)
+  )) {
+    stop("Access denied for this reliability session.")
+  }
+
+  max_allowed <- suppressWarnings(as.integer(sess$scale_max_value[1]))
+  if (is.na(max_allowed) || max_allowed < 1L) max_allowed <- 5L
+  if (val < 0L || val > max_allowed) {
+    stop("Rating value out of allowed scale bounds.")
   }
 
   item_check <- dbGetQuery(
@@ -591,6 +633,12 @@ get_reliability_session_detail_db <- function(con, session_id, user_id, is_admin
     params = list(sid)
   )
   if (nrow(sess) == 0L) return(NULL)
+  # Enforce server-side object-level authorization consistent with list_reliability_sessions_db()
+  if (!user_can_access_reliability_session_db(
+    con, sid, uid, sess$kategorie[1], sess$created_by[1], is_admin = isTRUE(is_admin)
+  )) {
+    return(NULL)
+  }
 
   items <- dbGetQuery(
     con,

@@ -211,7 +211,13 @@ schulungServer <- function(id, db_con, user_id_reactive = NULL, username_reactiv
                     h5(class = "mb-0", tr("training.current_case", lang))
                   ),
                   hr(),
-                  div(class = "cm-case-text", fall$text),
+                  div(
+                    class = "cm-case-text",
+                    tabindex = "-1",
+                    role = "region",
+                    `aria-label` = tr("training.current_case", lang),
+                    fall$text
+                  ),
                   hr(),
                   div(
                     class = "d-flex flex-wrap align-items-center gap-2 text-muted small",
@@ -243,8 +249,11 @@ schulungServer <- function(id, db_con, user_id_reactive = NULL, username_reactiv
                   hr(),
                   sliderInput(ns("bewertung_slider"), tr("training.slider_label", lang, max_bewertung_wert()),
                               min = 0, max = max_bewertung_wert(), value = slider_val, step = 1),
+                  p(class = "small text-muted mb-2", tr("a11y.kbd_coding_hint", lang, as.integer(max_bewertung_wert()))),
                   div(
-                    class = "cm-surface-subtle mt-3 mb-3",
+                    class = "cm-surface-subtle mt-2 mb-3",
+                    role = "status",
+                    `aria-live` = "polite",
                     tags$div(class = "small fw-semibold text-muted mb-1", tr("examples.definition_label", lang)),
                     p(class = "mb-0 fw-semibold", style = "font-size: 0.92rem;", textOutput(ns("wert_definition")))
                   ),
@@ -316,7 +325,11 @@ schulungServer <- function(id, db_con, user_id_reactive = NULL, username_reactiv
     output$wert_definition <- renderText({
       lang <- get_lang()
       req(input$bewertung_slider, input$gewaehlte_kategorie)
-      ziel_spalte <- paste0("def_n_", as.integer(input$bewertung_slider))
+      slider_idx <- suppressWarnings(as.integer(input$bewertung_slider))
+      if (is.na(slider_idx) || slider_idx < 0L || slider_idx > 5L) {
+        return(tr("common.no_description", lang))
+      }
+      ziel_spalte <- paste0("def_n_", slider_idx)
       res <- tryCatch({
         dbGetQuery(db_con, sprintf("SELECT %s FROM scale_definitions WHERE scale_id = ?", ziel_spalte), params = list(as.integer(input$gewaehlte_kategorie)))
       }, error = function(e) data.frame())
@@ -471,8 +484,13 @@ schulungServer <- function(id, db_con, user_id_reactive = NULL, username_reactiv
       fall <- aktueller_fall()
       if (!is.null(fall) && nrow(fall) > 0 && !is.null(input$bewertung_slider)) {
         u_info <- get_user_info()
+        rating_val <- suppressWarnings(as.integer(input$bewertung_slider))
+        scale_max <- as.integer(max_bewertung_wert())
+        if (is.na(u_info$id) || is.na(rating_val) || rating_val < 0L || rating_val > scale_max) {
+          return(invisible(FALSE))
+        }
         dbExecute(db_con, "INSERT INTO user_ratings (user_id, text_id, kategorie, bewertung, typ) VALUES (?, ?, ?, ?, 'schulung');",
-                  params = list(u_info$id, fall$text_id, input$gewaehlte_kategorie, input$bewertung_slider))
+                  params = list(u_info$id, fall$text_id, input$gewaehlte_kategorie, rating_val))
       }
     }
 
@@ -522,8 +540,13 @@ schulungServer <- function(id, db_con, user_id_reactive = NULL, username_reactiv
       } else {
         zaehler(neuer_wert)
         pool <- fall_pool()
-        aktueller_fall(pool[neuer_wert + 1, , drop = FALSE])
+        next_fall <- pool[neuer_wert + 1, , drop = FALSE]
+        aktueller_fall(next_fall)
         updateSliderInput(session, "bewertung_slider", value = 0)
+        if (!is.null(next_fall) && nrow(next_fall) > 0L && is.function(session$sendCustomMessage)) {
+          session$sendCustomMessage("cm_announce", list(text = tr("a11y.case_loaded", lang, as.integer(next_fall$text_id[1]))))
+          session$sendCustomMessage("cm_focus_selector", list(selector = ".cm-case-text"))
+        }
       }
     })
 

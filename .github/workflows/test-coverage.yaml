@@ -6,21 +6,14 @@
 #      tests under covr (without Chrome overhead) and uploads Cobertura XML to Codecov.
 #   2) shinytest2-e2e: provisions headless Chrome and runs the full browser E2E suite
 #      outside covr to prevent runner OOM kills (Exit Code 137).
+# Invoked exclusively via workflow_call from R-CMD-check.yaml after R CMD check passes.
 on:
-  push:
-    branches: [main, master]
-  pull_request:
-    branches: [main, master]
-  workflow_dispatch:
+  workflow_call:
 
 name: test-coverage
 
 permissions:
   contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test-coverage:

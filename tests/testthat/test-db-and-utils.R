@@ -298,3 +298,141 @@ test_that("get_coding_detail_db and update_coding_rating_value_db fetch full sca
   DBI::dbExecute(con, "DROP TRIGGER fail_rating_upd;")
 })
 
+test_that("sodium password hashing, verification, and legacy plaintext auto-migration work robustly", {
+  # Verifies hash_password(), is_password_hashed(), ensure_password_hashed(),
+  # verify_password(), verify_and_upgrade_user_password(), and seeded accounts.
+  h1 <- hash_password("secret_pw_123")
+  h2 <- hash_password("secret_pw_123")
+  expect_true(is_password_hashed(h1))
+  expect_false(identical(h1, h2)) # Unique salt per hash
+  expect_false(is_password_hashed("plain_legacy_pw"))
+  expect_false(is_password_hashed(NA_character_))
+  expect_false(is_password_hashed(""))
+
+  # Idempotent hashing for CSV import
+  expect_identical(ensure_password_hashed(h1), h1)
+  ensured <- ensure_password_hashed("imported_plain_pw")
+  expect_true(is_password_hashed(ensured))
+  expect_true(verify_password(ensured, "imported_plain_pw")$valid)
+
+  # Verification on hashed and legacy plaintext values
+  v_ok <- verify_password(h1, "secret_pw_123")
+  expect_true(v_ok$valid)
+  expect_false(v_ok$needs_upgrade)
+  expect_false(verify_password(h1, "wrong_pw")$valid)
+  expect_false(verify_password(h1, "")$valid)
+
+  v_leg <- verify_password("legacy_plain_99", "legacy_plain_99")
+  expect_true(v_leg$valid)
+  expect_true(v_leg$needs_upgrade)
+  expect_false(verify_password("legacy_plain_99", "wrong_pw")$valid)
+
+  # Seeded accounts store only hashes; legacy plaintext account upgrades in DB on first login
+  db <- local_test_db(seeded = TRUE, empty = FALSE)
+  con <- db$con
+  all_tokens <- DBI::dbGetQuery(con, "SELECT token FROM user_tokens")$token
+  expect_true(all(vapply(all_tokens, is_password_hashed, logical(1))))
+
+  DBI::dbExecute(
+    con,
+    "INSERT INTO user_tokens (username, token, permissions, is_active) VALUES ('legacy_u', 'old_plain_42', 'user', 1)"
+  )
+  row_leg <- DBI::dbGetQuery(con, "SELECT user_id, username, token, permissions, is_active FROM user_tokens WHERE username = 'legacy_u'")
+  res1 <- verify_and_upgrade_user_password(con, row_leg, "old_plain_42")
+  expect_true(res1$valid)
+  expect_true(res1$upgraded)
+
+  # Stored value is now a valid sodium hash and second verification does not re-upgrade
+  row_upg <- DBI::dbGetQuery(con, "SELECT user_id, username, token, permissions, is_active FROM user_tokens WHERE username = 'legacy_u'")
+  expect_true(is_password_hashed(row_upg$token[1]))
+  expect_false(identical(row_upg$token[1], "old_plain_42"))
+  res2 <- verify_and_upgrade_user_password(con, row_upg, "old_plain_42")
+  expect_true(res2$valid)
+  expect_false(res2$upgraded)
+
+  # Strict password validation: confirmation match, no leading/trailing spaces, no control/invisible chars
+  expect_true(validate_new_password("StrongPass!9", "StrongPass!9")$valid)
+  expect_equal(validate_new_password("", "")$error_key, "admin.users.err_token_short")
+  expect_equal(validate_new_password("abc", "abc")$error_key, "admin.users.err_token_short")
+  expect_equal(validate_new_password(" pass123", " pass123")$error_key, "admin.users.err_token_edge_whitespace")
+  expect_equal(validate_new_password("pass123 ", "pass123 ")$error_key, "admin.users.err_token_edge_whitespace")
+  expect_equal(validate_new_password("\u00A0pass123", "\u00A0pass123")$error_key, "admin.users.err_token_edge_whitespace")
+  expect_equal(validate_new_password("pass\t123", "pass\t123")$error_key, "admin.users.err_token_invalid_chars")
+  expect_equal(validate_new_password("pass\n123", "pass\n123")$error_key, "admin.users.err_token_invalid_chars")
+  expect_equal(validate_new_password("pass\u200B123", "pass\u200B123")$error_key, "admin.users.err_token_invalid_chars")
+  expect_equal(validate_new_password("pass\u00A0123", "pass\u00A0123")$error_key, "admin.users.err_token_invalid_chars")
+  expect_equal(validate_new_password("StrongPass!9", "Different!9")$error_key, "admin.users.err_token_mismatch")
+  expect_equal(validate_new_password("StrongPass!9", "")$error_key, "admin.users.err_token_mismatch")
+})
+
+test_that("security helpers cover strength meter, rate-limiting, audit log, safe errors, backups, and MySQL SSL config", {
+  # Password strength meter & default admin password detector
+  expect_equal(evaluate_password_strength("abc")$level, "weak")
+  expect_equal(evaluate_password_strength("Abcdef12")$level, "medium")
+  expect_equal(evaluate_password_strength("Str0ng!Pass2026")$level, "strong")
+
+  admin_default <- data.frame(permissions = "admin", token = hash_password("geheim123"), stringsAsFactors = FALSE)
+  admin_custom  <- data.frame(permissions = "admin", token = hash_password("Custom!99"), stringsAsFactors = FALSE)
+  coder_default <- data.frame(permissions = "user",  token = hash_password("geheim123"), stringsAsFactors = FALSE)
+  expect_true(is_default_demo_admin_password(admin_default))
+  expect_false(is_default_demo_admin_password(admin_custom))
+  expect_false(is_default_demo_admin_password(coder_default))
+
+  # Progressive login rate-limiter (isolated env, deterministic clock)
+  rl_env <- new.env(parent = emptyenv())
+  t0 <- 1000
+  for (i in 1:4) {
+    r <- login_rate_limit("tester", "fail", state_env = rl_env, now = t0)
+    expect_true(r$allowed)
+  }
+  r5 <- login_rate_limit("tester", "fail", state_env = rl_env, now = t0)
+  expect_false(r5$allowed)
+  expect_equal(r5$wait_secs, 15L)
+  expect_false(login_rate_limit("tester", "check", state_env = rl_env, now = t0 + 5)$allowed)
+  expect_true(login_rate_limit("tester", "check", state_env = rl_env, now = t0 + 20)$allowed)
+  login_rate_limit("tester", "reset", state_env = rl_env, now = t0 + 20)
+  expect_equal(login_rate_limit("tester", "check", state_env = rl_env, now = t0 + 21)$fails, 0L)
+
+  # Safe error formatting masks technical details while warning server-side
+  expect_warning(
+    safe_msg <- format_safe_ui_error(simpleError("SQLITE_CONSTRAINT internal detail"), "en", "test_ctx"),
+    regexp = "test_ctx"
+  )
+  expect_false(grepl("SQLITE_CONSTRAINT", safe_msg, fixed = TRUE))
+
+  # Audit log writes lazily without touching the 14-table schema
+  db <- local_test_db(seeded = TRUE, empty = FALSE)
+  expect_equal(nrow(get_recent_security_events_db(db$con)), 0L)
+  expect_true(log_security_event(db$con, "user_created", actor_user = "admin", target_user = "coder9", details = "role=user"))
+  ev <- get_recent_security_events_db(db$con, limit = 10L)
+  expect_equal(nrow(ev), 1L)
+  expect_equal(ev$event_type[1], "user_created")
+  expect_equal(ev$target_user[1], "coder9")
+
+  # File-backed SQLite backup creation & rotation (max 2 kept)
+  tmp_dir <- tempfile("cm_bak_")
+  dir.create(tmp_dir, recursive = TRUE)
+  withr::defer(unlink(tmp_dir, recursive = TRUE, force = TRUE))
+  db_file <- file.path(tmp_dir, "study.sqlite")
+  fcon <- DBI::dbConnect(RSQLite::SQLite(), db_file)
+  withr::defer(DBI::dbDisconnect(fcon))
+  DBI::dbExecute(fcon, "CREATE TABLE t (id INTEGER);")
+  b1 <- create_sqlite_backup_if_applicable(fcon, max_backups = 2L)
+  expect_true(is.character(b1) && file.exists(b1))
+  Sys.sleep(0.02)
+  b2 <- create_sqlite_backup_if_applicable(fcon, max_backups = 2L)
+  Sys.sleep(0.02)
+  b3 <- create_sqlite_backup_if_applicable(fcon, max_backups = 2L)
+  expect_true(file.exists(b3))
+  expect_lte(length(list.files(file.path(tmp_dir, "backups"), pattern = "\\.sqlite$")), 2L)
+
+  # Optional MySQL TLS/SSL parameters resolved from env vars
+  withr::with_envvar(c(MYSQL_SSL_CA = "/etc/ssl/ca.pem", MYSQL_SSL_CERT = "/etc/ssl/c.pem", MYSQL_SSL_KEY = "/etc/ssl/k.pem"), {
+    cfg <- resolve_mysql_config()
+    expect_equal(cfg$ssl.ca, "/etc/ssl/ca.pem")
+    expect_equal(cfg$ssl.cert, "/etc/ssl/c.pem")
+    expect_equal(cfg$ssl.key, "/etc/ssl/k.pem")
+  })
+})
+
+

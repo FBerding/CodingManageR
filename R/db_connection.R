@@ -134,6 +134,8 @@ resolve_sqlite_path <- function(config = NULL,
   data_dir <- tools::R_user_dir("CodingManageR", which = "data")
   if (isTRUE(create_dir) && !dir.exists(data_dir)) {
     dir.create(data_dir, recursive = TRUE, showWarnings = FALSE)
+    # Restrict newly created user data directory to owner on Unix-like systems
+    try(Sys.chmod(data_dir, mode = "0700", use_umask = FALSE), silent = TRUE)
   }
   file.path(data_dir, "lokale_datenbank.sqlite")
 }
@@ -243,12 +245,18 @@ resolve_mysql_config <- function(config = NULL,
     cfg_user <- read_cfg_chr(config$user, trim = TRUE, allow_empty = FALSE)
     cfg_pass <- read_cfg_chr(config$password, trim = FALSE, allow_empty = TRUE)
     cfg_db   <- read_cfg_chr(config$dbname, trim = TRUE, allow_empty = FALSE)
+    cfg_ca   <- read_cfg_chr(config$ssl.ca, trim = TRUE, allow_empty = FALSE)
+    cfg_cert <- read_cfg_chr(config$ssl.cert, trim = TRUE, allow_empty = FALSE)
+    cfg_key  <- read_cfg_chr(config$ssl.key, trim = TRUE, allow_empty = FALSE)
 
     host <- if (!is.null(cfg_host)) cfg_host else resolve_env_setting(c("MYSQL_HOST", "MYSQL_DB_HOST"), default = "", trim = TRUE)
     raw_port <- if (!is.null(cfg_port)) cfg_port else resolve_env_setting(c("MYSQL_PORT", "MYSQL_DB_PORT"), default = "3306", trim = TRUE)
     user <- if (!is.null(cfg_user)) cfg_user else resolve_env_setting(c("MYSQL_USER", "MYSQL_DB_USER"), default = "", trim = TRUE)
     password <- if (!is.null(cfg_pass)) cfg_pass else resolve_env_setting(c("MYSQL_PASSWORD", "MYSQL_DB_PASSWORD"), default = "", trim = FALSE)
     dbname <- if (!is.null(cfg_db)) cfg_db else resolve_env_setting(c("MYSQL_DBNAME", "MYSQL_DB_NAME", "MYSQL_NAME", "MYSQL_DATABASE"), default = "", trim = TRUE)
+    ssl_ca   <- if (!is.null(cfg_ca)) cfg_ca else resolve_env_setting(c("MYSQL_SSL_CA"), default = "", trim = TRUE)
+    ssl_cert <- if (!is.null(cfg_cert)) cfg_cert else resolve_env_setting(c("MYSQL_SSL_CERT"), default = "", trim = TRUE)
+    ssl_key  <- if (!is.null(cfg_key)) cfg_key else resolve_env_setting(c("MYSQL_SSL_KEY"), default = "", trim = TRUE)
 
     port <- suppressWarnings(as.integer(raw_port))
     if (is.na(port) || port <= 0L) port <- 3306L
@@ -258,7 +266,10 @@ resolve_mysql_config <- function(config = NULL,
       port = port,
       user = user,
       password = password,
-      dbname = dbname
+      dbname = dbname,
+      ssl.ca = ssl_ca,
+      ssl.cert = ssl_cert,
+      ssl.key = ssl_key
     )
   }
 
@@ -331,23 +342,32 @@ get_db_pool <- function(config = NULL, fallback_to_sqlite = TRUE, force_pool = T
     message("--------------------------------------------------------------------------------")
     message("[DB-Manager] Multi-user mode: connecting to MySQL/MariaDB at '", host, ":", port, "' (DB: '", dbname, "')...")
 
+    # Assemble optional TLS/SSL driver arguments (single-statement mode only; no CLIENT_MULTI_STATEMENTS)
+    ssl_args <- list()
+    if (nzchar(mysql_cfg$ssl.ca))   ssl_args$ssl.ca   <- mysql_cfg$ssl.ca
+    if (nzchar(mysql_cfg$ssl.cert)) ssl_args$ssl.cert <- mysql_cfg$ssl.cert
+    if (nzchar(mysql_cfg$ssl.key))  ssl_args$ssl.key  <- mysql_cfg$ssl.key
+
     # Option A: Pooled mode via pool::dbPool (recommended for Shiny Server Open Source)
     if (force_pool && requireNamespace("pool", quietly = TRUE)) {
       pool_obj <- tryCatch({
         if (requireNamespace("RMariaDB", quietly = TRUE)) {
           message("[DB-Manager] Initializing thread-safe connection pool with 'RMariaDB' (pool size: ", min_size, "-", max_size, ")...")
-          p <- pool::dbPool(
-            drv = RMariaDB::MariaDB(),
-            host = host,
-            port = port,
-            user = user,
-            password = password,
-            dbname = dbname,
-            minSize = min_size,
-            maxSize = max_size,
-            idleTimeout = idle_timeout,
-            client.flag = RMariaDB::CLIENT_MULTI_STATEMENTS
+          pool_args <- c(
+            list(
+              drv = RMariaDB::MariaDB(),
+              host = host,
+              port = port,
+              user = user,
+              password = password,
+              dbname = dbname,
+              minSize = min_size,
+              maxSize = max_size,
+              idleTimeout = idle_timeout
+            ),
+            ssl_args
           )
+          p <- do.call(pool::dbPool, pool_args)
           # Enforce UTF-8 encoding and foreign key constraints
           try(pool::dbExecute(p, "SET NAMES utf8mb4;"), silent = TRUE)
           try(pool::dbExecute(p, "SET foreign_key_checks = 1;"), silent = TRUE)
@@ -369,15 +389,18 @@ get_db_pool <- function(config = NULL, fallback_to_sqlite = TRUE, force_pool = T
     message("[DB-Manager] Creating direct DBI connection to MySQL/MariaDB...")
     con <- tryCatch({
       if (requireNamespace("RMariaDB", quietly = TRUE)) {
-        dbConnect(
-          RMariaDB::MariaDB(),
-          host = host,
-          port = port,
-          user = user,
-          password = password,
-          dbname = dbname,
-          client.flag = RMariaDB::CLIENT_MULTI_STATEMENTS
+        con_args <- c(
+          list(
+            drv = RMariaDB::MariaDB(),
+            host = host,
+            port = port,
+            user = user,
+            password = password,
+            dbname = dbname
+          ),
+          ssl_args
         )
+        do.call(dbConnect, con_args)
       } else {
         NULL
       }
@@ -421,6 +444,13 @@ get_db_pool <- function(config = NULL, fallback_to_sqlite = TRUE, force_pool = T
       stop("Package 'RSQLite' is not installed. Please run 'install.packages(\"RSQLite\")'.")
     } # nocov end
 
+    # Helper to restrict local SQLite database files to owner-only permissions on Unix
+    harden_sqlite_file_perms <- function(path) {
+      if (is.character(path) && length(path) == 1L && !identical(path, ":memory:") && file.exists(path)) {
+        try(Sys.chmod(path, mode = "0600", use_umask = FALSE), silent = TRUE)
+      }
+    }
+
     # Wrap SQLite in pool::dbPool when pooling is requested
     if (force_pool && requireNamespace("pool", quietly = TRUE)) {
       p_sqlite <- tryCatch({
@@ -432,6 +462,7 @@ get_db_pool <- function(config = NULL, fallback_to_sqlite = TRUE, force_pool = T
         )
         pool::dbExecute(p, "PRAGMA foreign_keys = ON;")
         pool::dbExecute(p, "PRAGMA journal_mode = WAL;") # Write-Ahead Logging improves concurrent reads
+        harden_sqlite_file_perms(sqlite_f)
         message("[DB-Manager] SQLite pool initialized successfully (PRAGMA foreign_keys = ON, WAL = ON).")
         p
       }, error = function(e) {
@@ -444,6 +475,7 @@ get_db_pool <- function(config = NULL, fallback_to_sqlite = TRUE, force_pool = T
     con <- dbConnect(RSQLite::SQLite(), sqlite_f)
     dbExecute(con, "PRAGMA foreign_keys = ON;")
     dbExecute(con, "PRAGMA journal_mode = WAL;")
+    harden_sqlite_file_perms(sqlite_f)
     message("[DB-Manager] Local SQLite connection established successfully (single-user mode).")
     return(con)
   }

@@ -337,4 +337,101 @@ test_that("kodierungenServer handles restricted-source sessions, zero coding sou
   )
 })
 
+test_that("kodierungenServer rejects out-of-range scores and unauthorized coding sources server-side", {
+  db <- local_test_db(seeded = TRUE, empty = FALSE)
+  con <- db$con
+  user1_id <- get_user_info_db(con, "user1")$id
+  scales_rx <- make_scale_reactives(con)
+
+  shiny::testServer(
+    kodierungenServer,
+    args = list(
+      db_con = con,
+      user_id_reactive = shiny::reactiveVal(user1_id),
+      username_reactive = shiny::reactiveVal("user1"),
+      kategorie_spalten = scales_rx$kategorie_spalten,
+      kategorien_liste = scales_rx$kategorien_liste,
+      trigger_parent = shiny::reactiveVal(0L),
+      scales_trigger = shiny::reactiveVal(0L),
+      current_lang = "en"
+    ),
+    {
+      session$setInputs(gewaehlte_kategorie = "1", fall_filter_modus = "alle", gewaehlte_quelle = "1")
+      session$flushReact()
+      session$setInputs(start_kodierung_btn = 1L)
+      session$flushReact()
+      expect_true(modus_aktiv())
+
+      before_n <- DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM user_ratings WHERE user_id = ?", params = list(user1_id))$n[1]
+
+      # Attempt tampered out-of-range rating value (99 > max_value) -> must be rejected
+      session$setInputs(bewertung_slider = 99L, save_next_btn = 1L)
+      session$flushReact()
+      after_range_n <- DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM user_ratings WHERE user_id = ?", params = list(user1_id))$n[1]
+      expect_equal(after_range_n, before_n)
+
+      # Attempt tampered unauthorized coding source (source_id = 999) -> must be rejected
+      session$setInputs(bewertung_slider = 1L, gewaehlte_quelle = "999", save_next_btn = 2L)
+      session$flushReact()
+      after_src_n <- DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM user_ratings WHERE user_id = ?", params = list(user1_id))$n[1]
+      expect_equal(after_src_n, before_n)
+    }
+  )
+})
+
+test_that("kodierungenServer blocks unauthorized scales at start and in example modal", {
+  db <- local_test_db(seeded = TRUE, empty = FALSE)
+  con <- db$con
+  user1_id <- get_user_info_db(con, "user1")$id # permitted scales 1,2 only (not 3)
+  scales_rx <- make_scale_reactives(con)
+
+  # Restrict user1 to source 1 only and insert a text + rating in source 2
+  DBI::dbExecute(con, "DELETE FROM user_source_permissions WHERE user_id = ?", params = list(user1_id))
+  DBI::dbExecute(con, "INSERT INTO user_source_permissions (user_id, source_id) VALUES (?, 1)", params = list(user1_id))
+  DBI::dbExecute(
+    con,
+    "INSERT INTO texts (text_id, text, source_id, is_training) VALUES (9901, 'Secret Source2 Text', 2, 0)"
+  )
+  DBI::dbExecute(
+    con,
+    "INSERT INTO user_ratings (user_id, text_id, kategorie, bewertung, typ, source_id) VALUES (1, 9901, '1', 3, 'gold_standard', 1)"
+  )
+
+  shiny::testServer(
+    kodierungenServer,
+    args = list(
+      db_con = con,
+      user_id_reactive = shiny::reactiveVal(user1_id),
+      username_reactive = shiny::reactiveVal("user1"),
+      kategorie_spalten = scales_rx$kategorie_spalten,
+      kategorien_liste = scales_rx$kategorien_liste,
+      trigger_parent = shiny::reactiveVal(0L),
+      scales_trigger = shiny::reactiveVal(0L),
+      current_lang = "en"
+    ),
+    {
+      # Starting coding on locked scale 3 must stay inactive
+      session$setInputs(gewaehlte_kategorie = "3", fall_filter_modus = "alle", gewaehlte_quelle = "1")
+      session$flushReact()
+      session$setInputs(start_kodierung_btn = 1L)
+      session$flushReact()
+      expect_false(modus_aktiv())
+
+      # Example modal for locked scale 3 must return warning instead of example text
+      session$setInputs(modal_beispiel_kategorie = "3", modal_gewaehlte_stufe = 1L)
+      session$flushReact()
+      locked_html <- ui_to_html(output$modal_beispiel_content)
+      expect_match(locked_html, "alert-warning")
+
+      # Example modal for permitted scale 1 must never leak text from non-permitted source 2
+      session$setInputs(modal_beispiel_kategorie = "1", modal_gewaehlte_stufe = 3L)
+      session$flushReact()
+      src_html <- ui_to_html(output$modal_beispiel_content)
+      expect_false(grepl("Secret Source2 Text", src_html, fixed = TRUE))
+    }
+  )
+})
+
+
+
 
