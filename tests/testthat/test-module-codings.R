@@ -385,12 +385,13 @@ test_that("kodierungenServer blocks unauthorized scales at start and in example 
   user1_id <- get_user_info_db(con, "user1")$id # permitted scales 1,2 only (not 3)
   scales_rx <- make_scale_reactives(con)
 
-  # Restrict user1 to source 1 only and insert a text + rating in source 2
+  # Restrict user1 to source 1 only and insert an isolated level-3 rating in source 2
   DBI::dbExecute(con, "DELETE FROM user_source_permissions WHERE user_id = ?", params = list(user1_id))
   DBI::dbExecute(con, "INSERT INTO user_source_permissions (user_id, source_id) VALUES (?, 1)", params = list(user1_id))
+  DBI::dbExecute(con, "DELETE FROM user_ratings WHERE kategorie = '1' AND bewertung = 3")
   DBI::dbExecute(
     con,
-    "INSERT INTO texts (text_id, text, source_id, is_training) VALUES (9901, 'Secret Source2 Text', 2, 0)"
+    "INSERT INTO texts (text_id, text, source_id) VALUES (9901, 'Secret Source2 Text', 2)"
   )
   DBI::dbExecute(
     con,
@@ -423,10 +424,11 @@ test_that("kodierungenServer blocks unauthorized scales at start and in example 
       locked_html <- ui_to_html(output$modal_beispiel_content)
       expect_match(locked_html, "alert-warning")
 
-      # Example modal for permitted scale 1 must never leak text from non-permitted source 2
+      # Example modal for permitted scale 1 must block text from non-permitted source 2
       session$setInputs(modal_beispiel_kategorie = "1", modal_gewaehlte_stufe = 3L)
       session$flushReact()
       src_html <- ui_to_html(output$modal_beispiel_content)
+      expect_match(src_html, "alert-warning")
       expect_false(grepl("Secret Source2 Text", src_html, fixed = TRUE))
     }
   )
