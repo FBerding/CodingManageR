@@ -891,7 +891,7 @@ test_that("coding_manager_server enforces login rate-limiting, warns on default 
         session$setInputs(login_username = "rl_probe_user", login_token = "wrong_pw", btn_login = attempt)
         session$flushReact()
       }
-      expect_equal(login_error_state(), "rate_limited")
+      expect_equal(login_error_key(), "rate_limited")
       expect_gte(login_rate_wait(), 15L)
 
       # Admin sign-in with default demo password triggers prominent warning banner
@@ -946,7 +946,7 @@ test_that("accessibility CSS, skip-link, landmarks, live regions, and tutorial f
 
   # Verifies tutorial dialog exposes aria-modal and Tab focus trapping
   tour_html <- ui_to_html(CodingManageR:::coding_manager_tutorial_assets())
-  expect_match(tour_html, 'aria-modal="true"', fixed = TRUE)
+  expect_match(tour_html, "setAttribute('aria-modal', 'true')", fixed = TRUE)
   expect_match(tour_html, "e.key === 'Tab'", fixed = TRUE)
 
   # Verifies <main> landmark and assertive alert role on login errors

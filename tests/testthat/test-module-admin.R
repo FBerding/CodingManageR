@@ -1034,10 +1034,10 @@ test_that("adminServer covers export filter modal searches, zero-selection warni
       session$setInputs(upload_texts_file = list(datapath = csv_texts_dup_pk, name = "dup_pk.csv"))
       session$flushReact()
       expect_false(is.null(pending_import()))
-      expect_no_error({
+      expect_warning({
         session$setInputs(conflict_resolution_mode = "skip", btn_confirm_append_table = 1L)
         session$flushReact()
-      })
+      }, regexp = "csv_import")
     }
   )
 
@@ -1304,8 +1304,10 @@ test_that("adminServer validates user roles and hardens CSV table/user_tokens im
         data = data.frame(name = "x", stringsAsFactors = FALSE),
         pk = "name"
       ))
-      session$setInputs(btn_confirm_append_table = 1L)
-      session$flushReact()
+      expect_warning({
+        session$setInputs(btn_confirm_append_table = 1L)
+        session$flushReact()
+      }, regexp = "csv_import")
 
       # 3. user_tokens CSV import with invalid role is rejected
       pending_import(list(

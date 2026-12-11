@@ -383,15 +383,15 @@ test_that("security helpers cover strength meter, rate-limiting, audit log, safe
   t0 <- 1000
   for (i in 1:4) {
     r <- login_rate_limit("tester", "fail", state_env = rl_env, now = t0)
-    expect_true(r$allowed)
+    expect_false(r$blocked)
   }
   r5 <- login_rate_limit("tester", "fail", state_env = rl_env, now = t0)
-  expect_false(r5$allowed)
-  expect_equal(r5$wait_secs, 15L)
-  expect_false(login_rate_limit("tester", "check", state_env = rl_env, now = t0 + 5)$allowed)
-  expect_true(login_rate_limit("tester", "check", state_env = rl_env, now = t0 + 20)$allowed)
+  expect_true(r5$blocked)
+  expect_equal(r5$wait_seconds, 15L)
+  expect_true(login_rate_limit("tester", "check", state_env = rl_env, now = t0 + 5)$blocked)
+  expect_false(login_rate_limit("tester", "check", state_env = rl_env, now = t0 + 20)$blocked)
   login_rate_limit("tester", "reset", state_env = rl_env, now = t0 + 20)
-  expect_equal(login_rate_limit("tester", "check", state_env = rl_env, now = t0 + 21)$fails, 0L)
+  expect_equal(login_rate_limit("tester", "check", state_env = rl_env, now = t0 + 21)$failures, 0L)
 
   # Safe error formatting masks technical details while warning server-side
   expect_warning(

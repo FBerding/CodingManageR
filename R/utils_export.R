@@ -160,7 +160,7 @@ sanitize_csv_dataframe <- function(df) {
     col <- df[[j]]
     if (is.factor(col)) col <- as.character(col)
     if (is.character(col)) {
-      bad <- !is.na(col) & grepl("^[=+\\-@\t\r]", col)
+      bad <- !is.na(col) & grepl("^[=+@\t\r-]", col)
       if (any(bad)) {
         col[bad] <- paste0("'", col[bad])
       }

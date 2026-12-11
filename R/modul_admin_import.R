@@ -193,7 +193,7 @@ admin_register_import_export_server <- function(input, output, session, ctx) {
           # Validate every non-hashed plaintext password against the same hygiene rules as UI forms
           for (tok in raw_tokens) {
             if (!is_password_hashed(tok)) {
-              pw_chk <- validate_password_input(tok)
+              pw_chk <- validate_new_password(tok, tok)
               if (!isTRUE(pw_chk$valid)) {
                 showNotification(tr(pw_chk$error_key, lang), type = "error", duration = 10)
                 return()

@@ -530,24 +530,24 @@ test_that("CSV exports neutralize spreadsheet formula prefixes and block user_to
 })
 
 test_that("accessibility chart helpers provide Okabe-Ito palette and dynamic localized alt text", {
-  pal <- CodingManageR:::cm_okabe_ito_palette(4L)
-  expect_length(pal, 4L)
+  pal <- CodingManageR:::cm_okabe_ito_palette()
+  expect_length(pal, 7L)
   expect_true(all(grepl("^#[0-9A-Fa-f]{6}$", pal)))
 
   # Empty / NA values fall back cleanly in both DE and EN
-  alt_empty_de <- CodingManageR:::build_plot_alt_text("Reliabilitaet", numeric(0), lang = "de")
-  alt_empty_en <- CodingManageR:::build_plot_alt_text("Reliability", c(NA_real_), lang = "en")
+  alt_empty_de <- CodingManageR:::build_plot_alt_text("Reliabilitaet", numeric(0), n_items = 0L, lang = "de")
+  alt_empty_en <- CodingManageR:::build_plot_alt_text("Reliability", c(NA_real_), n_items = 1L, lang = "en")
   expect_match(alt_empty_de, "Keine Daten", fixed = TRUE)
   expect_match(alt_empty_en, "No data", fixed = TRUE)
 
   # Populated decimal and percentage summaries report count, min, max, and mean
-  alt_dec <- CodingManageR:::build_plot_alt_text("Kappa", c(0.60, 0.80, 1.00), is_pct = FALSE, lang = "en")
+  alt_dec <- CodingManageR:::build_plot_alt_text("Kappa", c(0.60, 0.80, 1.00), n_items = 3L, is_pct = FALSE, lang = "en")
   expect_match(alt_dec, "3")
-  expect_match(alt_dec, "0.600", fixed = TRUE)
-  expect_match(alt_dec, "1.000", fixed = TRUE)
-  expect_match(alt_dec, "0.800", fixed = TRUE)
+  expect_match(alt_dec, "0.60", fixed = TRUE)
+  expect_match(alt_dec, "1.00", fixed = TRUE)
+  expect_match(alt_dec, "0.80", fixed = TRUE)
 
-  alt_pct <- CodingManageR:::build_plot_alt_text("Accuracy", c(75.0, 95.0), is_pct = TRUE, lang = "de")
+  alt_pct <- CodingManageR:::build_plot_alt_text("Accuracy", c(75.0, 95.0), n_items = 2L, is_pct = TRUE, lang = "de")
   expect_match(alt_pct, "75.0%", fixed = TRUE)
   expect_match(alt_pct, "95.0%", fixed = TRUE)
   expect_match(alt_pct, "85.0%", fixed = TRUE)

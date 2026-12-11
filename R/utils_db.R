@@ -96,12 +96,13 @@ validate_new_password <- function(password, password_confirm) {
   if (!nzchar(pw)) {
     return(list(valid = FALSE, error_key = "admin.users.err_token_short"))
   }
+  pw_utf8 <- enc2utf8(pw)
   # Reject leading or trailing whitespace explicitly (never silently trim)
-  if (grepl("^[\\s\\p{Z}]|[\\s\\p{Z}]$", pw, perl = TRUE)) {
+  if (grepl("^[\\s\\p{Z}\u00A0]|[\\s\\p{Z}\u00A0]$", pw_utf8, perl = TRUE)) {
     return(list(valid = FALSE, error_key = "admin.users.err_token_edge_whitespace"))
   }
   # Reject control, invisible/format, line-separator, and non-breaking space characters
-  if (grepl("[\\x00-\\x1F\\x7F\\p{C}\\p{Zl}\\p{Zp}\\x{00A0}\\x{1680}\\x{2000}-\\x{200A}\\x{202F}\\x{205F}\\x{3000}]", pw, perl = TRUE)) {
+  if (grepl("[\\x00-\\x1F\\x7F\\p{C}\\p{Zl}\\p{Zp}\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]", pw_utf8, perl = TRUE)) {
     return(list(valid = FALSE, error_key = "admin.users.err_token_invalid_chars"))
   }
   if (nchar(pw) < 4L) {
@@ -352,7 +353,7 @@ log_security_event <- function(con, event_type, actor_user = NULL, target_user =
   if (is.null(con) || !ensure_security_audit_log_table(con)) return(invisible(FALSE))
   clean_chr <- function(x, max_len = 100L) {
     if (is.null(x) || length(x) == 0L || is.na(x[1])) return(NA_character_)
-    s <- gsub("[\\r\\n\\t]+", " ", as.character(x[1]))
+    s <- gsub("[\r\n\t]+", " ", as.character(x[1]))
     substr(trimws(s), 1L, max_len)
   }
   ok <- tryCatch({

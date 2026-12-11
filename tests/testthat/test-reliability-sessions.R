@@ -601,10 +601,15 @@ test_that("reliability session DB helpers enforce object-level access and scale 
   sid <- create_reliability_session_db(
     con,
     title = "Access Guard Session",
-    kategorie = "1",
-    text_ids = c(1L, 2L),
+    scale_id = "1",
+    n_texts = 2L,
     created_by = u_admin$id
   )
+  item_tid <- DBI::dbGetQuery(
+    con,
+    "SELECT text_id FROM reliability_session_items WHERE session_id = ? LIMIT 1",
+    params = list(sid)
+  )$text_id[1]
 
   # Unauthorized non-admin without scale permission or participation gets NULL detail
   expect_null(get_reliability_session_detail_db(con, sid, u_locked$id, is_admin = FALSE))
@@ -613,17 +618,17 @@ test_that("reliability session DB helpers enforce object-level access and scale 
 
   # Unauthorized non-admin cannot save ratings into locked session
   expect_error(
-    save_reliability_session_rating_db(con, sid, 1L, u_locked$id, 1L, is_admin = FALSE),
+    save_reliability_session_rating_db(con, sid, item_tid, u_locked$id, 1L, is_admin = FALSE),
     "Access denied"
   )
 
   # Out-of-bounds ratings (< 0 or > max_value) are rejected
   expect_error(
-    save_reliability_session_rating_db(con, sid, 1L, u_user1$id, -1L, is_admin = FALSE),
+    save_reliability_session_rating_db(con, sid, item_tid, u_user1$id, -1L, is_admin = FALSE),
     "out of allowed scale bounds"
   )
   expect_error(
-    save_reliability_session_rating_db(con, sid, 1L, u_user1$id, 99L, is_admin = FALSE),
+    save_reliability_session_rating_db(con, sid, item_tid, u_user1$id, 99L, is_admin = FALSE),
     "out of allowed scale bounds"
   )
 })
