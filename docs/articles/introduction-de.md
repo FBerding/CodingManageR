@@ -136,13 +136,21 @@ bereit.
 3.  Öffnen Sie in der oberen Navigationsleiste den Reiter
     **Admin-Bereich**. Sie befinden sich direkt im ersten Untertab
     **Benutzerverwaltung**.
-4.  Klicken Sie neben `admin` auf die Bearbeiten-Schaltfläche, ersetzen
-    Sie `geheim123` durch ein starkes persönliches Passwort und
-    speichern Sie die Änderung.
+4.  Klicken Sie neben `admin` auf die Bearbeiten-Schaltfläche, vergeben
+    Sie ein starkes persönliches Passwort (das Feld bleibt nur dann
+    leer, wenn das bestehende Passwort unverändert bleiben soll),
+    notieren Sie es sicher und speichern Sie die Änderung.
 
-> **Warum dieser Schritt wichtig ist:** Jede neu erstellte Datenbank
-> beginnt mit demselben Standardpasswort. Ändern Sie es immer als
-> Erstes, um Ihr Projekt abzusichern.
+> **Warum dieser Schritt wichtig ist & keine
+> Passwort-Wiederherstellung:** Jede neu erstellte Datenbank beginnt mit
+> demselben Standardpasswort — ändern Sie es immer als Erstes. Alle
+> Passwörter werden unwiderruflich verschlüsselt über das Paket `sodium`
+> (Argon2id) gespeichert; ältere Klartext-Passwörter aus früheren
+> Datenbanken werden beim ersten Login des jeweiligen Kontos automatisch
+> umgewandelt. **Wichtiger Hinweis:** Es gibt derzeit kein System zur
+> Wiederherstellung vergessener Passwörter — Administratorinnen und
+> Administratoren müssen ihre Passwörter daher unbedingt sicher
+> aufschreiben.
 
 ![Anmeldeansicht von CodingManageR auf Deutsch mit Feldern fuer
 Benutzername und maskiertes Zugangs-Token, Schaltflaeche Einloggen sowie
@@ -470,8 +478,12 @@ So legen Sie eine neue kodierende Person an:
 2.  Vergeben Sie einen eindeutigen **Benutzernamen**, wählen Sie die
     Rolle **Kodierer / User** und belassen Sie den Login-Status auf
     **Aktiv**. Geben Sie ein **Zugangs-Token** ein oder erzeugen Sie per
-    Schaltfläche **Generieren** ein Zufallspasswort.
-3.  Speichern Sie das Konto und teilen Sie Benutzername und
+    Schaltfläche **Generieren** ein kryptografisch sicheres
+    Zufallspasswort und **notieren Sie dieses sofort vor dem Speichern**
+    (es wird nur einmalig im Formular angezeigt).
+3.  Speichern Sie das Konto. CodingManageR speichert das Passwort sofort
+    als `sodium`-Hash (Argon2id) und blendet Zugangsdaten für alle
+    Rollen in der Übersicht dauerhaft aus. Teilen Sie Benutzername und
     Zugangs-Token sicher mit der kodierenden Person.
 4.  Suchen Sie das neue Konto in der Tabelle und legen Sie über die
     Schaltflächen **Quellen** und **Skalen** fest:
@@ -482,17 +494,26 @@ So legen Sie eine neue kodierende Person an:
     - Unter welchen **Kodierungsquellen** (Protokollen) die Bewertungen
       gespeichert werden.
 
+> **Wichtiger Hinweis — keine Passwort-Wiederherstellung:** Da alle
+> Passwörter unwiderruflich verschlüsselt über `sodium` abgelegt werden,
+> können vergessene Passwörter nicht ausgelesen oder automatisch
+> wiederhergestellt werden. Für Kodierende kann eine Administratorin
+> bzw. ein Administrator über **Bearbeiten** jederzeit ein neues
+> Passwort setzen (ein leeres Passwortfeld behält das bestehende
+> Passwort bei). Administratorinnen und Administratoren müssen ihre
+> eigenen Zugangsdaten unbedingt gut aufschreiben.
+
 > **Konto später vorübergehend pausieren?** Stellen Sie den Login-Status
 > in der **Benutzerverwaltung** einfach auf **Inaktiv**. Die Person kann
 > sich nicht mehr anmelden, alle bisherigen Bewertungen bleiben aber
 > vollständig erhalten.
 
 ![Admin-Bereich Untertab Benutzerverwaltung mit Benutzerkonten, Rollen,
-maskierten Admin-Tokens, Aktiv-Status-Schaltern sowie Skalen- und
-Quellenfreigaben.](figures-de/05-admin-users.png)
+maskierten verschluesselten Passwoertern, Aktiv-Status-Schaltern sowie
+Skalen- und Quellenfreigaben.](figures-de/05-admin-users.png)
 
 Abbildung 5: Admin-Bereich — Benutzerverwaltung mit Benutzerrollen,
-geschützten Admin-Passwörtern, Login-Status und
+verschlüsselten und maskierten Passwörtern, Login-Status und
 Skalen-/Quellenberechtigungen.
 
 ### 5.2 Schritt 2: In „2. Schulung“ üben und das Dashboard auswerten

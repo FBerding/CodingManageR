@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">CodingManageR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -325,13 +325,20 @@ the verbatim English GNU General Public License Version 3 (GPL-3). Click
 the top bar) to begin working.</li>
 <li>Open the <strong>Admin Console</strong> tab in the top bar. Stay on
 the first subtab, <strong>User Management</strong>.</li>
-<li>Click the edit button next to <code>admin</code>. Replace
-<code>geheim123</code> with a strong personal password and save.</li>
+<li>Click the edit button next to <code>admin</code>, enter a strong
+personal password (leave the field blank only when keeping the existing
+password unchanged), note it down safely, and save.</li>
 </ol>
 <blockquote>
-<p><strong>Why this matters:</strong> Every new database starts with the
-same default admin password. Change it first to protect your
-project.</p>
+<p><strong>Why this matters &amp; no password recovery:</strong> Every
+new database starts with the same default admin password—change it first
+to protect your project. All passwords are stored irreversibly encrypted
+via the <code>sodium</code> package (Argon2id); any legacy plaintext
+passwords from older databases are automatically converted to
+<code>sodium</code> hashes on the user’s first sign-in.
+<strong>Important:</strong> There is currently no forgotten-password
+recovery system, so administrators must write down and store their
+passwords securely before saving.</p>
 </blockquote>
 <div class="figure">
 <img src="figures/01-login.png" class="r-plt" alt="CodingManageR sign-in screen with username field, masked access token input, Sign In button, and English/German language selector." width="100%"><p class="caption">
@@ -733,9 +740,12 @@ Figure 5) and click <strong>Add User</strong>.</li>
 <li>Enter a unique <strong>Username</strong>, choose role
 <strong><code>user</code></strong>, and keep the account
 <strong>Active</strong>. Type an <strong>Access Token</strong> or click
-the generator button to create a random password.</li>
-<li>Save the user. Share the username and access token with the coder
-safely.</li>
+the generator button to create a cryptographically random password, and
+<strong>write it down immediately before saving</strong> (it is shown
+only once in the form).</li>
+<li>Save the user. CodingManageR hashes the password immediately via
+<code>sodium</code> (Argon2id) and masks all credentials in the user
+table. Share the username and access token with the coder safely.</li>
 <li>Find the new coder in the table. Click the <strong>Scales</strong>
 and <strong>Sources</strong> permission buttons to unlock:
 <ul>
@@ -749,15 +759,25 @@ saved under.</li>
 </li>
 </ol>
 <blockquote>
+<p><strong>Important — No password recovery:</strong> Because all
+passwords are stored irreversibly encrypted via <code>sodium</code>,
+neither coders nor administrators can retrieve a forgotten password. If
+a coder forgets their password, an administrator can assign a new one
+via <strong>Edit</strong> (leave the password field blank to keep the
+current password unchanged). Administrators must record their own
+credentials carefully, as lost admin passwords cannot be recovered
+automatically.</p>
+</blockquote>
+<blockquote>
 <p><strong>Need to pause a coder later?</strong> Set their status to
 <strong>Inactive</strong> in <strong>User Management</strong>. They
 cannot sign in anymore, but all of their saved ratings stay safe.</p>
 </blockquote>
 <div class="figure">
-<img src="figures/05-admin-users.png" class="r-plt" alt="Admin Console User Management subtab listing user accounts, roles, masked administrator and system tokens, active toggles, and scale and source permission buttons." width="100%"><p class="caption">
+<img src="figures/05-admin-users.png" class="r-plt" alt="Admin Console User Management subtab listing user accounts, roles, masked encrypted credentials, active toggles, and scale and source permission buttons." width="100%"><p class="caption">
 Figure 5: Admin Console — User Management showing user roles, masked
-administrator and system passwords, active status toggles, and
-scale/source permissions.
+encrypted passwords, active status toggles, and scale/source
+permissions.
 </p>
 </div>
 </div>

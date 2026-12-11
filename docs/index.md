@@ -71,8 +71,12 @@ source and license tracking, bulk CSV import/export, and a bilingual
   level examples in one place.
 - **Reference Examples Window**: Open real coded examples for any scale
   level during training or live coding.
-- **User Management**: Create accounts, generate login passwords, pause
-  inactive users, and manage user permissions.
+- **User Management & Encrypted Passwords**: Create accounts, generate
+  cryptographically random passwords stored exclusively as salted
+  Argon2id hashes via `sodium` (with automatic migration of legacy
+  plaintext passwords on first login), pause inactive users, and manage
+  user permissions. *(Note: There is currently no password recovery
+  mechanism—administrators should record passwords safely.)*
 - **Source and License Directory**: Store citations, coding guidelines,
   and usage licenses for texts and ratings.
 - **Custom Ordinal Scales**: Create rating scales with clear
@@ -132,15 +136,15 @@ remotes::install_github("FBerding/CodingManageR")
 
 Four illustrated, step-by-step vignettes (**English** and **German**)
 ship with **CodingManageR** and are published online on the package
-website. Click any **badge** or **guide title** below to open the
-corresponding vignette directly in your browser:
+website. Click any **guide title** below to open the corresponding
+vignette directly in your browser:
 
-| Guide | Language | Online Vignette | What It Covers | Open in R |
-|:---|:--:|:--:|:---|:---|
-| **[Get started: Introduction to CodingManageR ↗](https://fberding.github.io/CodingManageR/articles/introduction.html)** | EN | [![Open Get Started](https://img.shields.io/badge/Read_Online-Get_Started_%E2%86%92-33418F?style=for-the-badge)](https://fberding.github.io/CodingManageR/articles/introduction.html) | Complete 4-part workflow covering initial project setup (sources, scales, texts), category development (reliability sessions & gold-standard promotion), training & coding, and team administration. | [`vignette("introduction", package = "CodingManageR")`](https://fberding.github.io/CodingManageR/articles/introduction.md) |
-| **[Installing and Launching CodingManageR ↗](https://fberding.github.io/CodingManageR/articles/CodingManageR.html)** | EN | [![Open Setup Guide](https://img.shields.io/badge/Read_Online-Setup_Guide_%E2%86%92-198754?style=for-the-badge)](https://fberding.github.io/CodingManageR/articles/CodingManageR.html) | Installing the package, running multiple local SQLite projects, exploring demo mode (`empty = FALSE`), and configuring Shiny Server with MariaDB/MySQL. | [`vignette("CodingManageR", package = "CodingManageR")`](https://fberding.github.io/CodingManageR/articles/CodingManageR.md) |
-| **[Einführung in CodingManageR (Deutsch) ↗](https://fberding.github.io/CodingManageR/articles/introduction-de.html)** | DE | [![Deutsch: Einführung öffnen](https://img.shields.io/badge/Online_lesen-Einf%C3%BChrung_(DE)_%E2%86%92-33418F?style=for-the-badge)](https://fberding.github.io/CodingManageR/articles/introduction-de.html) | Vollständiger 4-teiliger Leitfaden auf Deutsch: Projekteinrichtung (Quellen, Skalen, Falltexte), Kategorien-Entwicklung (Reliabilitäts-Sessions & Goldstandard-Übernahme), Schulung & Kodierung sowie Team-Administration. | [`vignette("introduction-de", package = "CodingManageR")`](https://fberding.github.io/CodingManageR/articles/introduction-de.md) |
-| **[Installation und Start von CodingManageR (Deutsch) ↗](https://fberding.github.io/CodingManageR/articles/CodingManageR-de.html)** | DE | [![Deutsch: Installation öffnen](https://img.shields.io/badge/Online_lesen-Installation_(DE)_%E2%86%92-198754?style=for-the-badge)](https://fberding.github.io/CodingManageR/articles/CodingManageR-de.html) | Paketinstallation, lokale Mehrprojekt-Nutzung mit SQLite, Demo-Modus (`empty = FALSE`) sowie Mehrbenutzer-Setup mit Shiny Server und MariaDB/MySQL. | [`vignette("CodingManageR-de", package = "CodingManageR")`](https://fberding.github.io/CodingManageR/articles/CodingManageR-de.md) |
+| Guide | Language | What It Covers | Open in R |
+|:---|:--:|:---|:---|
+| **[Get started: Introduction to CodingManageR ↗](https://fberding.github.io/CodingManageR/articles/introduction.html)** | EN | Complete 4-part workflow covering initial project setup (sources, scales, texts), category development (reliability sessions & gold-standard promotion), training & coding, and team administration. | [`vignette("introduction", package = "CodingManageR")`](https://fberding.github.io/CodingManageR/articles/introduction.md) |
+| **[Installing and Launching CodingManageR ↗](https://fberding.github.io/CodingManageR/articles/CodingManageR.html)** | EN | Installing the package, running multiple local SQLite projects, exploring demo mode (`empty = FALSE`), and configuring Shiny Server with MariaDB/MySQL. | [`vignette("CodingManageR", package = "CodingManageR")`](https://fberding.github.io/CodingManageR/articles/CodingManageR.md) |
+| **[Einführung in CodingManageR (Deutsch) ↗](https://fberding.github.io/CodingManageR/articles/introduction-de.html)** | DE | Vollständiger 4-teiliger Leitfaden auf Deutsch: Projekteinrichtung (Quellen, Skalen, Falltexte), Kategorien-Entwicklung (Reliabilitäts-Sessions & Goldstandard-Übernahme), Schulung & Kodierung sowie Team-Administration. | [`vignette("introduction-de", package = "CodingManageR")`](https://fberding.github.io/CodingManageR/articles/introduction-de.md) |
+| **[Installation und Start von CodingManageR (Deutsch) ↗](https://fberding.github.io/CodingManageR/articles/CodingManageR-de.html)** | DE | Paketinstallation, lokale Mehrprojekt-Nutzung mit SQLite, Demo-Modus (`empty = FALSE`) sowie Mehrbenutzer-Setup mit Shiny Server und MariaDB/MySQL. | [`vignette("CodingManageR-de", package = "CodingManageR")`](https://fberding.github.io/CodingManageR/articles/CodingManageR-de.md) |
 
 > **Full Function Reference:** Browse all exported functions and
 > documentation articles on the [CodingManageR Documentation Website

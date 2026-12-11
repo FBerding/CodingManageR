@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">CodingManageR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -259,6 +259,19 @@ administrator account:</p>
 <p>Sign in with this account. Then open <strong>Admin Console -&gt; User
 Management</strong> and change the <code>admin</code> access token right
 away.</p>
+<blockquote>
+<p><strong>Password Encryption, Legacy Migration &amp; No Password
+Recovery:</strong> Starting with <strong>CodingManageR 1.0.1</strong>,
+all user and administrator passwords are stored exclusively as salted,
+irreversible cryptographic hashes in the database using the
+<code>sodium</code> package (Argon2id). Existing plaintext passwords
+from earlier databases are upgraded automatically and transparently to
+<code>sodium</code> hashes on each user’s first successful sign-in.
+Because passwords cannot be viewed again after saving and <strong>there
+is currently no password recovery mechanism</strong>, administrators
+must write down and securely store their own passwords (and any newly
+created coder credentials) right away.</p>
+</blockquote>
 <blockquote>
 <p><strong>New to CodingManageR?</strong> Click <strong>Getting
 Started</strong> (<em>Erste Schritte</em>) in the top-right header after

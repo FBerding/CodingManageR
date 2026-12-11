@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">CodingManageR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -279,6 +279,21 @@ automatisch ein Administratorkonto an:</p>
 <strong>Admin-Bereich -&gt; Benutzerverwaltung</strong> und ersetzen Sie
 das Zugangs-Token von <code>admin</code> umgehend durch ein sicheres
 eigenes Passwort.</p>
+<blockquote>
+<p><strong>Passwort-Verschlüsselung, automatische Migration &amp; keine
+Wiederherstellung:</strong> Ab <strong>CodingManageR 1.0.1</strong>
+werden sämtliche Benutzer- und Administrator-Passwörter ausschließlich
+unwiderruflich verschlüsselt (gesalzener Argon2id-Hash über das R-Paket
+<code>sodium</code>) in der Datenbank gespeichert. Bestehende
+Klartext-Passwörter aus älteren Datenbanken werden beim ersten
+erfolgreichen Login jedes Kontos automatisch und nahtlos in die
+verschlüsselte Form umgewandelt. Da gespeicherte Passwörter anschließend
+nicht mehr im Klartext eingesehen werden können und <strong>derzeit kein
+System zur Wiederherstellung vergessener Passwörter existiert</strong>,
+müssen sich Administratorinnen und Administratoren ihre eigenen
+Passwörter (sowie neu vergebene Zugangsdaten) unbedingt sofort sicher
+notieren.</p>
+</blockquote>
 <blockquote>
 <p><strong>Neu bei CodingManageR?</strong> Klicken Sie nach der
 Anmeldung oben rechts in der Kopfleiste auf <strong>Erste

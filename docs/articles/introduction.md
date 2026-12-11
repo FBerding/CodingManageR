@@ -121,11 +121,18 @@ ready when you need it.
     working.
 3.  Open the **Admin Console** tab in the top bar. Stay on the first
     subtab, **User Management**.
-4.  Click the edit button next to `admin`. Replace `geheim123` with a
-    strong personal password and save.
+4.  Click the edit button next to `admin`, enter a strong personal
+    password (leave the field blank only when keeping the existing
+    password unchanged), note it down safely, and save.
 
-> **Why this matters:** Every new database starts with the same default
-> admin password. Change it first to protect your project.
+> **Why this matters & no password recovery:** Every new database starts
+> with the same default admin password—change it first to protect your
+> project. All passwords are stored irreversibly encrypted via the
+> `sodium` package (Argon2id); any legacy plaintext passwords from older
+> databases are automatically converted to `sodium` hashes on the user’s
+> first sign-in. **Important:** There is currently no forgotten-password
+> recovery system, so administrators must write down and store their
+> passwords securely before saving.
 
 ![CodingManageR sign-in screen with username field, masked access token
 input, Sign In button, and English/German language
@@ -421,9 +428,12 @@ Follow these steps to add a new coder:
     **Add User**.
 2.  Enter a unique **Username**, choose role **`user`**, and keep the
     account **Active**. Type an **Access Token** or click the generator
-    button to create a random password.
-3.  Save the user. Share the username and access token with the coder
-    safely.
+    button to create a cryptographically random password, and **write it
+    down immediately before saving** (it is shown only once in the
+    form).
+3.  Save the user. CodingManageR hashes the password immediately via
+    `sodium` (Argon2id) and masks all credentials in the user table.
+    Share the username and access token with the coder safely.
 4.  Find the new coder in the table. Click the **Scales** and
     **Sources** permission buttons to unlock:
     - Which **Coding Scales** they can rate in **3. Coding** (and select
@@ -432,17 +442,25 @@ Follow these steps to add a new coder:
     - Which **Coding Sources** (protocols) their ratings are saved
       under.
 
+> **Important — No password recovery:** Because all passwords are stored
+> irreversibly encrypted via `sodium`, neither coders nor administrators
+> can retrieve a forgotten password. If a coder forgets their password,
+> an administrator can assign a new one via **Edit** (leave the password
+> field blank to keep the current password unchanged). Administrators
+> must record their own credentials carefully, as lost admin passwords
+> cannot be recovered automatically.
+
 > **Need to pause a coder later?** Set their status to **Inactive** in
 > **User Management**. They cannot sign in anymore, but all of their
 > saved ratings stay safe.
 
 ![Admin Console User Management subtab listing user accounts, roles,
-masked administrator and system tokens, active toggles, and scale and
-source permission buttons.](figures/05-admin-users.png)
+masked encrypted credentials, active toggles, and scale and source
+permission buttons.](figures/05-admin-users.png)
 
 Figure 5: Admin Console — User Management showing user roles, masked
-administrator and system passwords, active status toggles, and
-scale/source permissions.
+encrypted passwords, active status toggles, and scale/source
+permissions.
 
 ### 5.2 Step 2: Practice in `2. Training` and Review the Dashboard
 

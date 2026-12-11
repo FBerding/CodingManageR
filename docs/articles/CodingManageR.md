@@ -141,6 +141,17 @@ administrator account:
 Sign in with this account. Then open **Admin Console -\> User
 Management** and change the `admin` access token right away.
 
+> **Password Encryption, Legacy Migration & No Password Recovery:**
+> Starting with **CodingManageR 1.0.1**, all user and administrator
+> passwords are stored exclusively as salted, irreversible cryptographic
+> hashes in the database using the `sodium` package (Argon2id). Existing
+> plaintext passwords from earlier databases are upgraded automatically
+> and transparently to `sodium` hashes on each user’s first successful
+> sign-in. Because passwords cannot be viewed again after saving and
+> **there is currently no password recovery mechanism**, administrators
+> must write down and securely store their own passwords (and any newly
+> created coder credentials) right away.
+
 > **New to CodingManageR?** Click **Getting Started** (*Erste Schritte*)
 > in the top-right header after you sign in (see Figure 2). It starts an
 > interactive step-by-step tour right inside the app.

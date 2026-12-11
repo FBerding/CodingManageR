@@ -159,6 +159,19 @@ Sie anschließend **Admin-Bereich -\> Benutzerverwaltung** und ersetzen
 Sie das Zugangs-Token von `admin` umgehend durch ein sicheres eigenes
 Passwort.
 
+> **Passwort-Verschlüsselung, automatische Migration & keine
+> Wiederherstellung:** Ab **CodingManageR 1.0.1** werden sämtliche
+> Benutzer- und Administrator-Passwörter ausschließlich unwiderruflich
+> verschlüsselt (gesalzener Argon2id-Hash über das R-Paket `sodium`) in
+> der Datenbank gespeichert. Bestehende Klartext-Passwörter aus älteren
+> Datenbanken werden beim ersten erfolgreichen Login jedes Kontos
+> automatisch und nahtlos in die verschlüsselte Form umgewandelt. Da
+> gespeicherte Passwörter anschließend nicht mehr im Klartext eingesehen
+> werden können und **derzeit kein System zur Wiederherstellung
+> vergessener Passwörter existiert**, müssen sich Administratorinnen und
+> Administratoren ihre eigenen Passwörter (sowie neu vergebene
+> Zugangsdaten) unbedingt sofort sicher notieren.
+
 > **Neu bei CodingManageR?** Klicken Sie nach der Anmeldung oben rechts
 > in der Kopfleiste auf **Erste Schritte** (siehe Abbildung 2). Dadurch
 > startet eine interaktive Schritt-für-Schritt-Tour direkt innerhalb der

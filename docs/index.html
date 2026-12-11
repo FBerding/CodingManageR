@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="index.html">CodingManageR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -107,7 +107,8 @@
 <li>
 <strong>Reference Examples Window</strong>: Open real coded examples for any scale level during training or live coding.</li>
 <li>
-<strong>User Management</strong>: Create accounts, generate login passwords, pause inactive users, and manage user permissions.</li>
+<strong>User Management &amp; Encrypted Passwords</strong>: Create accounts, generate cryptographically random passwords stored exclusively as salted Argon2id hashes via <code>sodium</code> (with automatic migration of legacy plaintext passwords on first login), pause inactive users, and manage user permissions. <em>(Note: There is currently no password recovery mechanism—administrators should record passwords safely.)</em>
+</li>
 <li>
 <strong>Source and License Directory</strong>: Store citations, coding guidelines, and usage licenses for texts and ratings.</li>
 <li>
@@ -157,19 +158,17 @@
 <div class="section level2">
 <h2 id="documentation--guides">Documentation &amp; Guides<a class="anchor" aria-label="anchor" href="#documentation--guides"></a>
 </h2>
-<p>Four illustrated, step-by-step vignettes (<strong>English</strong> and <strong>German</strong>) ship with <strong>CodingManageR</strong> and are published online on the package website. Click any <strong>badge</strong> or <strong>guide title</strong> below to open the corresponding vignette directly in your browser:</p>
+<p>Four illustrated, step-by-step vignettes (<strong>English</strong> and <strong>German</strong>) ship with <strong>CodingManageR</strong> and are published online on the package website. Click any <strong>guide title</strong> below to open the corresponding vignette directly in your browser:</p>
 <table class="table">
 <colgroup>
-<col width="18%">
-<col width="22%">
-<col width="22%">
-<col width="18%">
-<col width="18%">
+<col width="23%">
+<col width="29%">
+<col width="23%">
+<col width="23%">
 </colgroup>
 <thead><tr>
 <th align="left">Guide</th>
 <th align="center">Language</th>
-<th align="center">Online Vignette</th>
 <th align="left">What It Covers</th>
 <th align="left">Open in R</th>
 </tr></thead>
@@ -177,28 +176,24 @@
 <tr>
 <td align="left"><strong><a href="https://fberding.github.io/CodingManageR/articles/introduction.html">Get started: Introduction to CodingManageR ↗</a></strong></td>
 <td align="center">EN</td>
-<td align="center"><a href="https://fberding.github.io/CodingManageR/articles/introduction.html"><img src="https://img.shields.io/badge/Read_Online-Get_Started_%E2%86%92-33418F?style=for-the-badge" alt="Open Get Started"></a></td>
 <td align="left">Complete 4-part workflow covering initial project setup (sources, scales, texts), category development (reliability sessions &amp; gold-standard promotion), training &amp; coding, and team administration.</td>
 <td align="left"><code><a href="articles/introduction.html">vignette("introduction", package = "CodingManageR")</a></code></td>
 </tr>
 <tr>
 <td align="left"><strong><a href="https://fberding.github.io/CodingManageR/articles/CodingManageR.html">Installing and Launching CodingManageR ↗</a></strong></td>
 <td align="center">EN</td>
-<td align="center"><a href="https://fberding.github.io/CodingManageR/articles/CodingManageR.html"><img src="https://img.shields.io/badge/Read_Online-Setup_Guide_%E2%86%92-198754?style=for-the-badge" alt="Open Setup Guide"></a></td>
 <td align="left">Installing the package, running multiple local SQLite projects, exploring demo mode (<code>empty = FALSE</code>), and configuring Shiny Server with MariaDB/MySQL.</td>
 <td align="left"><code><a href="articles/CodingManageR.html">vignette("CodingManageR", package = "CodingManageR")</a></code></td>
 </tr>
 <tr>
 <td align="left"><strong><a href="https://fberding.github.io/CodingManageR/articles/introduction-de.html">Einführung in CodingManageR (Deutsch) ↗</a></strong></td>
 <td align="center">DE</td>
-<td align="center"><a href="https://fberding.github.io/CodingManageR/articles/introduction-de.html"><img src="https://img.shields.io/badge/Online_lesen-Einf%C3%BChrung_(DE)_%E2%86%92-33418F?style=for-the-badge" alt="Deutsch: Einführung öffnen"></a></td>
 <td align="left">Vollständiger 4-teiliger Leitfaden auf Deutsch: Projekteinrichtung (Quellen, Skalen, Falltexte), Kategorien-Entwicklung (Reliabilitäts-Sessions &amp; Goldstandard-Übernahme), Schulung &amp; Kodierung sowie Team-Administration.</td>
 <td align="left"><code><a href="articles/introduction-de.html">vignette("introduction-de", package = "CodingManageR")</a></code></td>
 </tr>
 <tr>
 <td align="left"><strong><a href="https://fberding.github.io/CodingManageR/articles/CodingManageR-de.html">Installation und Start von CodingManageR (Deutsch) ↗</a></strong></td>
 <td align="center">DE</td>
-<td align="center"><a href="https://fberding.github.io/CodingManageR/articles/CodingManageR-de.html"><img src="https://img.shields.io/badge/Online_lesen-Installation_(DE)_%E2%86%92-198754?style=for-the-badge" alt="Deutsch: Installation öffnen"></a></td>
 <td align="left">Paketinstallation, lokale Mehrprojekt-Nutzung mit SQLite, Demo-Modus (<code>empty = FALSE</code>) sowie Mehrbenutzer-Setup mit Shiny Server und MariaDB/MySQL.</td>
 <td align="left"><code><a href="articles/CodingManageR-de.html">vignette("CodingManageR-de", package = "CodingManageR")</a></code></td>
 </tr>
@@ -260,6 +255,7 @@
 <li><a href="https://app.codecov.io/gh/FBerding/CodingManageR" class="external-link"><img src="https://codecov.io/gh/FBerding/CodingManageR/graph/badge.svg" alt="Codecov test coverage"></a></li>
 <li><a href="https://CRAN.R-project.org/package=CodingManageR" class="external-link"><img src="https://www.r-pkg.org/badges/version/CodingManageR" alt="CRAN status"></a></li>
 <li><a href="https://CRAN.R-project.org/package=CodingManageR" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/CodingManageR" alt="CRAN downloads per month"></a></li>
+<li><a href="https://CRAN.R-project.org/package=CodingManageR" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/CodingManageR" alt="CRAN total downloads"></a></li>
 <li><a href="https://www.r-project.org/" class="external-link"><img src="https://img.shields.io/badge/R-%3E%3D%204.1.0-276DC3.svg" alt="R &gt;= 4.1.0"></a></li>
 <li><a href="https://fberding.github.io/CodingManageR/LICENSE.html"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL-3"></a></li>
 </ul>
